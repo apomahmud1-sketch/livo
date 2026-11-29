@@ -1295,7 +1295,7 @@ const styles = StyleSheet.create({
   stat: { alignItems: 'center', flex: 1 },
   statLbl: { fontSize: 12, marginTop: 2 },
   statNum: { fontSize: 16, fontWeight: 'bold' },
-  stats: { flexDirection: 'row', marginTop: 10 },
+  stats: { flexDirection: 'row', marginTop: 8 },
   tableHead: { backgroundColor: '#eef2ff', borderRadius: 8, flexDirection: 'row', justifyContent: 'space-between', marginTop: 10, paddingHorizontal: 12, paddingVertical: 9 },
   tableRow: { borderBottomWidth: 1, flexDirection: 'row', justifyContent: 'space-between', paddingHorizontal: 12, paddingVertical: 8 },
   tagGold: { backgroundColor: '#fef3c7', borderRadius: 10, color: '#b45309', fontSize: 11, fontWeight: 'bold', paddingHorizontal: 8, paddingVertical: 3 },
@@ -1367,11 +1367,11 @@ const styles = StyleSheet.create({
   // small ones (where the ScrollView simply scrolls). Never put a
   // fixed height here tuned to one phone.
   wrap: { flexGrow: 1, paddingBottom: 32 },
-  darkCard: { backgroundColor: '#2a1152', borderRadius: 14, flex: 1, padding: 14 },
+  darkCard: { backgroundColor: '#2a1152', borderRadius: 14, flex: 1, padding: 10 },
   darkCardTitle: { color: '#fbbf24', fontSize: 13, fontWeight: 'bold' },
   darkCardValue: { color: '#fff', fontSize: 18, fontWeight: 'bold', marginTop: 4 },
-  darkRow: { flexDirection: 'row', gap: 10, marginTop: 10 },
-  goldBanner: { alignItems: 'center', backgroundColor: '#f5b93f', borderRadius: 14, flexDirection: 'row', gap: 10, marginTop: 10, paddingHorizontal: 14, paddingVertical: 10 },
+  darkRow: { flexDirection: 'row', gap: 10, marginTop: 8 },
+  goldBanner: { alignItems: 'center', backgroundColor: '#f5b93f', borderRadius: 14, flexDirection: 'row', gap: 10, marginTop: 8, paddingHorizontal: 14, paddingVertical: 8 },
   goldBannerChev: { color: '#78350f', fontSize: 22, fontWeight: 'bold' },
   goldBannerIcon: { fontSize: 30 },
   goldBannerTitle: { color: '#1f2937', fontSize: 16, fontWeight: 'bold' },
@@ -1379,5 +1379,5 @@ const styles = StyleSheet.create({
   headerCard: { borderRadius: 16, padding: 14 },
   incomeVal: { color: '#b45309', fontSize: 13, fontWeight: 'bold' },
   mainPad: { flex: 1, paddingHorizontal: 14, paddingTop: 12 },
-  menuCard: { borderRadius: 16, flex: 1, justifyContent: 'space-evenly', marginTop: 10, overflow: 'hidden', paddingHorizontal: 4 },
+  menuCard: { borderRadius: 16, justifyContent: 'flex-start', marginTop: 8, overflow: 'hidden', paddingHorizontal: 4 },
 });
