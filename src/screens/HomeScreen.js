@@ -37,7 +37,7 @@ const HostCard = React.memo(function HostCard({ host, viewers, rate, navigation,
           // No photo yet: a brand gradient + the initial in a circle,
           // so the card looks finished instead of a dark empty box.
           <LinearGradient
-            colors={[theme.violet, theme.purple, '#3b0764']}
+            colors={[theme.violet, theme.purple, '#065f46']}
             start={{ x: 0, y: 0 }}
             end={{ x: 1, y: 1 }}
             style={styles.photoFallback}
@@ -67,17 +67,17 @@ const HostCard = React.memo(function HostCard({ host, viewers, rate, navigation,
           </View>
           <View style={styles.metaRow}>
             <Text style={styles.flagChip}>{host.country}</Text>
-            {/* Live viewer count only: null (unknown) shows nothing —
-                never an invented number. */}
-            {viewers == null ? null : (
-              <View style={styles.viewers}>
-                <Eye size={13} color="#e7dcff" strokeWidth={2} />
-                <Text style={styles.viewersText}>{formatViewers(viewers)} watching</Text>
-              </View>
-            )}
           </View>
         </View>
       </View>
+      {/* Viewer count below the photo, like the reference design —
+          never an invented number: null (unknown) shows nothing. */}
+      {viewers == null ? null : (
+        <View style={styles.belowRow}>
+          <Eye size={13} color={theme.dim} strokeWidth={2} />
+          <Text style={styles.belowViewers}>{formatViewers(viewers)} watching</Text>
+        </View>
+      )}
     </TouchableOpacity>
   );
 });
@@ -316,11 +316,11 @@ const makeStyles = (t) => StyleSheet.create({
   // Top bar: crown + Livo wordmark, coin pill, bell.
   topBar: { alignItems: 'center', flexDirection: 'row', paddingBottom: 10, paddingHorizontal: 16, paddingTop: 8 },
   logo: { alignItems: 'center', flexDirection: 'row', flex: 1, gap: 5 },
-  logoTxt: { color: '#fff', fontSize: 24, fontStyle: 'italic', fontWeight: '900', letterSpacing: 0.5 },
+  logoTxt: { color: t.text, fontSize: 24, fontStyle: 'italic', fontWeight: '900', letterSpacing: 0.5 },
   coinPill: {
     alignItems: 'center',
-    backgroundColor: 'rgba(255,255,255,0.1)',
-    borderColor: 'rgba(255,255,255,0.09)',
+    backgroundColor: '#ffffff',
+    borderColor: '#a7f3d0',
     borderRadius: 999,
     borderWidth: 1,
     flexDirection: 'row',
@@ -335,8 +335,10 @@ const makeStyles = (t) => StyleSheet.create({
   coinPlusTxt: { color: '#fff', fontSize: 15, fontWeight: '900', lineHeight: 17 },
   bellBtn: {
     alignItems: 'center',
-    backgroundColor: 'rgba(255,255,255,0.08)',
+    backgroundColor: '#ffffff',
+    borderColor: '#d1fae5',
     borderRadius: 19,
+    borderWidth: 1,
     height: 38,
     justifyContent: 'center',
     marginLeft: 10,
@@ -417,7 +419,9 @@ const makeStyles = (t) => StyleSheet.create({
   female: { color: t.pinkLight, fontSize: 12, fontWeight: '800' },
   metaRow: { alignItems: 'center', flexDirection: 'row', gap: 6, marginTop: 4 },
   flagChip: { backgroundColor: 'rgba(255,255,255,0.18)', borderRadius: 5, color: '#fff', fontSize: 10, fontWeight: '900', letterSpacing: 0.4, overflow: 'hidden', paddingHorizontal: 5, paddingVertical: 2 },
-  viewers: { alignItems: 'center', flexDirection: 'row', gap: 3 },
-  viewersText: { color: '#e7dcff', fontSize: 11.5, fontWeight: '700' },
+  // Viewer count below the photo (reference design), dark text on
+  // the light page — never an invented number.
+  belowRow: { alignItems: 'center', flexDirection: 'row', gap: 4, marginTop: 6, paddingHorizontal: 2 },
+  belowViewers: { color: t.dim, fontSize: 12, fontWeight: '700' },
   empty: { color: t.dim, fontSize: 14, marginTop: 40, textAlign: 'center' },
 });
