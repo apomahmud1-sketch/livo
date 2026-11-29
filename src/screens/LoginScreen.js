@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { Alert, Image, ImageBackground, SafeAreaView, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import { Alert, Image, ImageBackground, SafeAreaView, StyleSheet, Text, TouchableOpacity, View, useWindowDimensions } from 'react-native';
 import { Video } from 'expo-av';
 import { LinearGradient } from 'expo-linear-gradient';
 import { Path, Svg } from 'react-native-svg';
@@ -107,6 +107,10 @@ export default function LoginScreen({ navigation }) {
   // Login design + panel primary colour (app_config).
   const { loginStyle, theme } = useAppConfig();
   const p = paletteFor(loginStyle, theme.violet);
+  // Full-screen video size: expo-av's Video ignores flex /
+  // absoluteFill on this device (28j/28l still rendered it small in
+  // the top-left corner) — only explicit pixel dimensions size it.
+  const { width: winW, height: winH } = useWindowDimensions();
   // Legal pages open INSIDE the app (LegalScreen) — never a browser.
   const openLegal = (kind) => {
     if (navigation) navigation.navigate('Legal', { kind });
@@ -145,15 +149,15 @@ export default function LoginScreen({ navigation }) {
         <>
           {/* Poster fallback layer — always underneath the video. */}
           <ImageBackground source={require('../../assets/login-poster.jpg')} resizeMode="cover" style={StyleSheet.absoluteFill} />
-          {/* Video in an absoluteFill wrapper with flex:1 — the Video
-              on its own renders at its small intrinsic size in the
-              top-left corner (seen on device 2026-11-29); the wrapper
-              forces it to cover the whole screen. */}
+          {/* Video with EXPLICIT screen dimensions — flex /
+              absoluteFill alone does not size expo-av's Video on
+              this device (it stayed small in the top-left corner
+              in 28j and 28l); width/height in pixels do. */}
           {!videoFailed && (
             <View style={StyleSheet.absoluteFill}>
               <Video
                 source={require('../../assets/login-bg.mp4')}
-                style={{ flex: 1 }}
+                style={{ width: winW, height: winH }}
                 resizeMode={Video.RESIZE_MODE_COVER}
                 shouldPlay
                 isLooping
