@@ -264,7 +264,7 @@ export function setVip({ vipLevel, days, kind = 'vip_purchase', reference }) {
 // to security_events server-side (with the IP/device passed here).
 // Returns { ok, cost, host_share } or { ok: false, error }.
 // Never throws. Serialised through the same queue as adjustWallet.
-const SETTLE_APP_VERSION = '28j';
+const SETTLE_APP_VERSION = '28k';
 let cachedSettleDeviceId = null;
 let cachedSettleIp = null;
 async function settleContext() {
