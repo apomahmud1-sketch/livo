@@ -233,65 +233,44 @@ export async function endCallRecord(callId, { durationSeconds = 0, billedMinutes
     // now closing), leave it alone. A cost-0 'ended' row (the
     // host closed it first) is still overwritten below by the
     // caller's real billing. Read failure → proceed (old behaviour).
+    let existing = null;
     try {
-      const { data: existing } = await supabase
+      const res = await supabase
         .from('calls')
-        .select('status,cost_coins')
+        .select('status,cost_coins,billed_minutes,host_earnings_diamonds')
         .eq('id', callId)
         .maybeSingle();
+      existing = res && res.data ? res.data : null;
       if (existing && existing.status === 'ended' && (existing.cost_coins || 0) > 0) {
         return true;
       }
     } catch (e) {
       // Best effort — fall through to the update.
     }
+    // Never shrink billing facts: the other side may already have
+    // written real minutes/cost (the host ending first writes 0s) —
+    // keep the max so a late 0-write cannot erase the caller's
+    // billing. The settle RPC owns the money fields afterwards.
+    const keepMinutes = Math.max(existing?.billed_minutes || 0, Math.max(0, Math.floor(billedMinutes)));
+    const keepCost = Math.max(existing?.cost_coins || 0, Math.max(0, Math.floor(costCoins)));
+    const keepEarnings = Math.max(existing?.host_earnings_diamonds || 0, Math.max(0, Math.floor(hostEarningsDiamonds)));
     const { error } = await supabase
       .from('calls')
       .update({
         status: 'ended',
         duration_seconds: Math.max(0, Math.floor(durationSeconds)),
-        billed_minutes: Math.max(0, Math.floor(billedMinutes)),
-        cost_coins: Math.max(0, Math.floor(costCoins)),
-        host_earnings_diamonds: Math.max(0, Math.floor(hostEarningsDiamonds)),
+        billed_minutes: keepMinutes,
+        cost_coins: keepCost,
+        host_earnings_diamonds: keepEarnings,
       })
       .eq('id', callId);
     ok = !error;
   } catch (e) {
     return false;
   }
-  if (ok) {
-    // Best-effort host lifetime total: add the billed minutes
-    // (falling back to whole minutes of the duration when the
-    // caller did not pass billed minutes). Never throws, never
-    // blocks the call flow.
-    try {
-      const minutes =
-        Math.max(0, Math.floor(billedMinutes)) ||
-        Math.floor(Math.max(0, durationSeconds) / 60);
-      if (minutes > 0) {
-        const { data: call } = await supabase
-          .from('calls')
-          .select('host_id')
-          .eq('id', callId)
-          .maybeSingle();
-        if (call && call.host_id) {
-          const { data: hostRow } = await supabase
-            .from('hosts')
-            .select('total_minutes')
-            .eq('id', call.host_id)
-            .maybeSingle();
-          if (hostRow) {
-            await supabase
-              .from('hosts')
-              .update({ total_minutes: (hostRow.total_minutes || 0) + minutes })
-              .eq('id', call.host_id);
-          }
-        }
-      }
-    } catch (e) {
-      // Best effort only — the calls row above already stands.
-    }
-  }
+  // Host lifetime total_minutes is now owned by the settle RPC
+  // (full security 2026-11-29) — the app no longer writes the
+  // host's row from the caller's side.
   return ok;
 }
 
