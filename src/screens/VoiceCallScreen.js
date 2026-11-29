@@ -49,7 +49,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { BackHandler, Image, ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
-import { COLORS, PLATFORM_COMMISSION_PERCENT } from '../config';
+import { COLORS } from '../config';
 import { useApp } from '../store';
 import { supabase } from '../supabase/client';
 import { fetchMyProfile, getSessionUser } from '../supabase/auth';
@@ -226,32 +226,18 @@ export default function VoiceCallScreen({ route, navigation, callId: callIdProp,
         // nobody pays for an unanswered call.
         markCallMissed(callId).catch(() => {});
       } else if (iAmCaller && joinedRef.current) {
-        // Await the settled charge first: only write the cost the
-        // wallet actually deducted.
-        const settled = await chargeVoiceCall(host, minutes);
-        if (settled && typeof settled.cost === 'number') {
-          // Close the signalling row with the voice billing (half
-          // the video tier rate — chargeVoiceCall already used it).
-          // Host share = cost after the platform commission, in
-          // diamonds.
-          const hostShare = Math.round((settled.cost * (100 - PLATFORM_COMMISSION_PERCENT)) / 100);
-          endCallRecord(callId, {
-            durationSeconds: seconds,
-            billedMinutes: minutes,
-            costCoins: settled.cost,
-            hostEarningsDiamonds: hostShare,
-          }).catch(() => {});
-        } else {
-          // Charge refused (e.g. balance dropped mid-call) or the
-          // wallet write failed — still close the row so the other
-          // side is released, with no cost claimed.
-          endCallRecord(callId, {
-            durationSeconds: seconds,
-            billedMinutes: 0,
-            costCoins: 0,
-            hostEarningsDiamonds: 0,
-          }).catch(() => {});
-        }
+        // Write the billing facts FIRST — the settle RPC reads the
+        // billed minutes from this row and moves the money
+        // server-side (full security 2026-11-29). If the settle
+        // then fails, the row keeps the minutes with cost 0:
+        // honest, nothing was paid.
+        await endCallRecord(callId, {
+          durationSeconds: seconds,
+          billedMinutes: minutes,
+          costCoins: 0,
+          hostEarningsDiamonds: 0,
+        }).catch(() => {});
+        await chargeVoiceCall(host, minutes, callId);
       } else {
         // Host side, or a caller whose Agora channel never joined:
         // close the row with no charge. endCallRecord never
