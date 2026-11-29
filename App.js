@@ -529,11 +529,13 @@ const styles = StyleSheet.create({
   // Bottom nav — [New UI] dark purple bar, 70px total (8 + 50 + 12).
   tabBar: {
     backgroundColor: '#100320',
-    borderTopColor: 'rgba(255,255,255,0.09)',
-    borderTopWidth: 1,
+    borderRadius: 26,
+    borderTopWidth: 0,
     elevation: 8,
-    height: 70,
-    paddingBottom: 12,
+    height: 66,
+    marginBottom: 8,
+    marginHorizontal: 12,
+    paddingBottom: 10,
     paddingHorizontal: 9,
     paddingTop: 8,
     shadowColor: '#000',
