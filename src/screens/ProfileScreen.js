@@ -731,12 +731,12 @@ export default function ProfileScreen({ navigation }) {
           <View style={styles.darkRow}>
             <TouchableOpacity style={[styles.darkCard, { backgroundColor: t.panel2 }]} onPress={() => setView('level')} activeOpacity={0.85}>
               <Text style={[styles.darkCardTitle, { color: t.gold }]}>My Level</Text>
-              <Text style={styles.darkCardValue}>{myLevelLabel}</Text>
+              <Text style={[styles.darkCardValue, { color: t.text }]}>{myLevelLabel}</Text>
             </TouchableOpacity>
             {features.vip ? (
               <TouchableOpacity style={[styles.darkCard, { backgroundColor: t.panel2 }]} onPress={() => setView('vip')} activeOpacity={0.85}>
                 <Text style={[styles.darkCardTitle, { color: t.gold }]}>VIP</Text>
-                <Text style={styles.darkCardValue}>{vipLevel ? `${vipLabel(vipLevel)}${vipDaysLeft > 0 ? ` · ${vipDaysLeft}d left` : ''}` : 'Member Centre'}</Text>
+                <Text style={[styles.darkCardValue, { color: t.text }]}>{vipLevel ? `${vipLabel(vipLevel)}${vipDaysLeft > 0 ? ` · ${vipDaysLeft}d left` : ''}` : 'Member Centre'}</Text>
               </TouchableOpacity>
             ) : null}
           </View>)}
