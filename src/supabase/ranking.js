@@ -94,22 +94,20 @@ export async function fetchRanking(window = 'daily') {
       return buildRows(hostRows, scores, profilesById);
     }
 
-    const start = windowStart(window);
-    if (!start) return [];
+    // Windowed rankings come from the call_rankings server function
+    // (full security 2026-11-29): it aggregates call earnings per
+    // host without exposing raw call rows — calls SELECT is now
+    // participants-only, so the app can no longer read all calls.
     const res = await withTimeout(
-      supabase
-        .from('calls')
-        .select('host_id,host_earnings_diamonds')
-        .gte('created_at', start)
-        .limit(1000),
+      supabase.rpc('call_rankings', { p_window: window }),
     );
     if (!res || res.error || !Array.isArray(res.data)) return [];
     const scores = new Map();
     for (const c of res.data) {
       if (!c || !c.host_id) continue;
-      const v = toInt(c.host_earnings_diamonds);
+      const v = toInt(c.score);
       if (v <= 0) continue;
-      scores.set(c.host_id, (scores.get(c.host_id) || 0) + v);
+      scores.set(c.host_id, v);
     }
     if (scores.size === 0) return [];
     const hostRes = await withTimeout(
