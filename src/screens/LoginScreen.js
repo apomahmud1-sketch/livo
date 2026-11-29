@@ -145,16 +145,22 @@ export default function LoginScreen({ navigation }) {
         <>
           {/* Poster fallback layer — always underneath the video. */}
           <ImageBackground source={require('../../assets/login-poster.jpg')} resizeMode="cover" style={StyleSheet.absoluteFill} />
+          {/* Video in an absoluteFill wrapper with flex:1 — the Video
+              on its own renders at its small intrinsic size in the
+              top-left corner (seen on device 2026-11-29); the wrapper
+              forces it to cover the whole screen. */}
           {!videoFailed && (
-            <Video
-              source={require('../../assets/login-bg.mp4')}
-              style={StyleSheet.absoluteFill}
-              resizeMode={Video.RESIZE_MODE_COVER}
-              shouldPlay
-              isLooping
-              isMuted
-              onError={() => setVideoFailed(true)}
-            />
+            <View style={StyleSheet.absoluteFill}>
+              <Video
+                source={require('../../assets/login-bg.mp4')}
+                style={{ flex: 1 }}
+                resizeMode={Video.RESIZE_MODE_COVER}
+                shouldPlay
+                isLooping
+                isMuted
+                onError={() => setVideoFailed(true)}
+              />
+            </View>
           )}
           <LinearGradient colors={p.overlay} style={StyleSheet.absoluteFill} />
         </>
@@ -177,8 +183,6 @@ export default function LoginScreen({ navigation }) {
             <Image source={require('../../assets/icon.png')} style={styles.appIcon} />
             <Text style={[styles.title, { color: p.title }]}>Livo</Text>
             <View style={[styles.rule, { backgroundColor: p.rule }]} />
-            <Text style={[styles.subtitle, { color: p.subtitle }]}>Premium 1-to-1 video calls</Text>
-            <Text style={[styles.tagline, { color: p.tagline }]}>Meet real hosts, live — anytime.</Text>
           </View>
 
           <View style={[styles.bottom, p.cardBg && styles.bottomCard]}>
@@ -204,15 +208,6 @@ export default function LoginScreen({ navigation }) {
                 </Text>
               </View>
             </TouchableOpacity>
-
-            <Text style={[styles.termsLine, { color: p.terms }]}>By continuing, you agree to our</Text>
-            <Text style={styles.termsLinks}>
-              <Text style={[styles.link, { color: p.link }]} onPress={() => openLegal('terms')}>Terms of Service</Text>
-              <Text style={[styles.termsDot, { color: p.termsDot }]}>  ·  </Text>
-              <Text style={[styles.link, { color: p.link }]} onPress={() => openLegal('privacy')}>Privacy Policy</Text>
-            </Text>
-
-            <Text style={[styles.footnote, { color: p.footnote }]}>18+ only · Sign in with your Google account</Text>
           </View>
         </View>
       </SafeAreaView>
