@@ -79,7 +79,7 @@ export const AGORA_TOKEN_IS_MISSING = !AGORA_TOKEN && !AGORA_TOKEN_SERVER_URL;
 // silent join stall is diagnosed from the server side: the
 // screenshot only shows a black screen, the table shows the
 // engine's own connection states.
-const LIVE_DIAG_VERSION = '28e';
+const LIVE_DIAG_VERSION = '28f';
 let liveDiagDeviceId = null;
 function logLiveDiag(stage, detail) {
   try {
