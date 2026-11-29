@@ -1,6 +1,6 @@
 import React, { createContext, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import { CALL_RATES, COIN_PACKS, COIN_TO_DIAMOND_RATE, GIFTS, GIFT_HOST_SHARE_PERCENT, PLATFORM_COMMISSION_PERCENT, VIP_PACKS, VOICE_RATE_DIVISOR, getVoiceCallRate } from './config';
+import { CALL_RATES, COIN_PACKS, GIFTS, VIP_PACKS, VOICE_RATE_DIVISOR, getVoiceCallRate } from './config';
 import { fetchLiveCatalog, fetchLiveHosts, fetchFrames, fetchSpinPrizes, fetchLevelThresholds, fetchRewardsSettings } from './supabase/live';
 import { supabase } from './supabase/client';
 import { withTimeout } from './supabase/timeout';
@@ -9,12 +9,12 @@ import { LV_ROWS } from './screens/profile/levelData';
 import {
   adjustWallet,
   clearWalletCache,
-  creditHostEarnings,
   fetchRecentTransactions,
   getSignedInUser,
   loadWallet,
   readWalletCache,
   setVip,
+  settleCallOrGift,
 } from './supabase/wallet';
 import {
   buySku,
@@ -476,7 +476,8 @@ export function AppProvider({ children }) {
   // balances roll back to the pre-call values and the server is
   // re-read. syncDiamonds=false for calls/gifts: the caller's
   // server diamonds never include the host's share (that lands in
-  // the host's own profile via creditHostEarnings).
+  // the host's own profile via the settle_call_or_gift server
+  // function — the app never writes another user's balance).
   // Persist an optimistic balance change and settle it against the
   // server result. Returns a promise resolving to true when the
   // server write landed (or when there was nothing to persist),
@@ -661,18 +662,20 @@ export function AppProvider({ children }) {
   // Charge a finished 1-to-1 call. `minutes` is billed minutes,
   // `ratePerMinute` comes from the host's call-rate tier (admin-set).
   // Returns the cost in coins, or false when the balance is too low
-  // or there is no session. The caller's coins are deducted from
-  // their profiles row (+ transactions row); the host's share is
-  // credited to the HOST's own profile, never to the caller.
-  // Charge a finished call. Async: resolves to { cost } once the
-  // wallet write has SETTLED on the server, or false when refused
-  // (not signed in / insufficient coins) or the write failed.
-  // Callers must await this before writing the calls row, so the
-  // row never claims a cost that was never deducted.
-  const chargeCall = (host, minutes, ratePerMinute) => {
+  // or there is no session. ALL money moves through the
+  // settle_call_or_gift server function (full security 2026-11-29):
+  // it reads the real rate from the DB, checks the caller's balance,
+  // deducts the caller and credits the host 70% — the app never
+  // writes another user's balance. Callers must write the calls row
+  // (endCallRecord, billed minutes) BEFORE calling this, so the
+  // server can read the billing facts from the row.
+  const chargeCall = (host, minutes, ratePerMinute, callId) => {
     const cost = minutes * ratePerMinute;
     if (!signedIn) {
       showToast('Please sign in first.');
+      return Promise.resolve(false);
+    }
+    if (!callId) {
       return Promise.resolve(false);
     }
     if (coins < cost) {
@@ -686,16 +689,31 @@ export function AppProvider({ children }) {
       { id: String(Date.now()), name: host.name, duration: `${minutes} min`, cost, time: 'Just now' },
       ...h,
     ]);
-    const settled = settlePersist(prevCoins, prevDiamonds, adjustWallet({
-      coinsDelta: -cost,
-      kind: 'call_charge',
-      reference: host ? host.name : null,
-    }), false);
-    const hostShare = Math.round(cost * (100 - PLATFORM_COMMISSION_PERCENT) / 100);
-    if (host && host.id) {
-      creditHostEarnings(host.id, hostShare * COIN_TO_DIAMOND_RATE, 'call_earnings', host.name, user ? user.id : null);
-    }
-    return settled.then((ok) => (ok ? { cost } : false));
+    return settleCallOrGift({ kind: 'call', callId }).then((res) => {
+      if (res && res.ok) {
+        loadWalletIntoStore();
+        return { cost: typeof res.cost === 'number' ? res.cost : cost };
+      }
+      setCoins(prevCoins);
+      setDiamonds(prevDiamonds);
+      if (res && res.error === 'already-settled') {
+        // The money already moved (e.g. a retry) — treat as paid.
+        loadWalletIntoStore();
+        return { cost };
+      }
+      if (res && res.error === 'insufficient-balance') {
+        showToast('Not enough coins — please recharge first.');
+      } else {
+        showToast("Couldn't save — check your connection and try again.");
+      }
+      loadWalletIntoStore();
+      return false;
+    }).catch(() => {
+      setCoins(prevCoins);
+      setDiamonds(prevDiamonds);
+      showToast("Couldn't save — check your connection and try again.");
+      return false;
+    });
   };
 
   // [F2] Charge a finished audio-only (voice) call. The voice rate
@@ -703,17 +721,18 @@ export function AppProvider({ children }) {
   // getVoiceCallRate in config.js), never a fixed number. Billing
   // itself is identical to a video call: same chargeCall, same
   // per-started-minute rule, same host share / commission.
-  const chargeVoiceCall = (host, minutes) => {
+  const chargeVoiceCall = (host, minutes, callId) => {
     const voiceRate = getVoiceCallRate(host ? host.rateTier : 'tier2');
-    return chargeCall(host, minutes, voiceRate.coinsPerMinute);
+    return chargeCall(host, minutes, voiceRate.coinsPerMinute, callId);
   };
   // [/F2]
 
-  // Send a gift in a live room. Deducts the caller's real coin
-  // balance (+ transactions row). `host` is optional: when the
-  // calling screen passes the host, the host's share is credited to
-  // the host's own profile. (VideoCallScreen does not pass it yet,
-  // so gift earnings reach the host once that screen does.)
+  // Send a gift in a live room. ALL money moves through the
+  // settle_call_or_gift server function (full security 2026-11-29):
+  // it reads the real gift price from the DB, deducts the caller
+  // and credits the host 70% (+ total_gifts). `host` is optional:
+  // when the calling screen passes the host, the host's share is
+  // settled; without a host nothing is credited to anyone.
   const sendGift = (gift, host) => {
     if (!signedIn) {
       showToast('Please sign in first.');
@@ -728,32 +747,27 @@ export function AppProvider({ children }) {
     setCoins((c) => c - gift.price);
     setGiftsSent((n) => n + 1); // [Vero] counts toward the daily gift task
     showToast(`Sent ${gift.emoji} ${gift.name} (-${gift.price} coins)`);
-    settlePersist(prevCoins, prevDiamonds, adjustWallet({
-      coinsDelta: -gift.price,
-      kind: 'gift_sent',
-      reference: gift.id || gift.name,
-    }), false);
     if (host && host.id) {
-      // Gift share is one named constant (GIFT_HOST_SHARE_PERCENT,
-      // currently 100 = full gift price as Diamonds). The call share
-      // is 100 - PLATFORM_COMMISSION_PERCENT = 70%.
-      const giftShare = Math.round(gift.price * GIFT_HOST_SHARE_PERCENT / 100);
-      creditHostEarnings(host.id, giftShare * COIN_TO_DIAMOND_RATE, 'gift_received', gift.id || gift.name, user ? user.id : null);
-      // Best-effort: bump the host row's total_gifts. Never blocks
-      // the gift and never throws — a failure just leaves the
-      // counter one behind until the next gift.
-      (async () => {
-        try {
-          const res = await withTimeout(
-            supabase.from('hosts').select('total_gifts').eq('host_id', String(host.id)).maybeSingle(),
-          );
-          const current = res && res.data ? (res.data.total_gifts || 0) : 0;
-          await supabase
-            .from('hosts')
-            .update({ total_gifts: current + 1 })
-            .eq('host_id', String(host.id));
-        } catch (e) { /* best-effort only */ }
-      })();
+      settleCallOrGift({ kind: 'gift', giftId: gift.id || gift.name, hostCode: String(host.id) }).then((res) => {
+        if (res && res.ok) {
+          loadWalletIntoStore();
+        } else {
+          setCoins(prevCoins);
+          setDiamonds(prevDiamonds);
+          loadWalletIntoStore();
+        }
+      }).catch(() => {
+        setCoins(prevCoins);
+        setDiamonds(prevDiamonds);
+      });
+    } else {
+      // No host to credit (e.g. a chat gift with no host attached):
+      // still deduct the caller's coins, as before.
+      settlePersist(prevCoins, prevDiamonds, adjustWallet({
+        coinsDelta: -gift.price,
+        kind: 'gift_sent',
+        reference: gift.id || gift.name,
+      }), false);
     }
     return true;
   };
