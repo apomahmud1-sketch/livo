@@ -47,6 +47,7 @@ import {
   subscribeMyGuestRequest,
 } from '../supabase/guest_requests';
 import LiveVideo, { agoraUidForUser } from '../agora/LiveVideo';
+import { buildChannelName } from '../calls/signalling';
 import GiftSheet from '../components/GiftSheet';
 import DailyGiftRank from '../components/DailyGiftRank';
 // Report a host to the Mother Panel (see ReportSheet): a viewer
