@@ -23,7 +23,7 @@ export const APP_CONFIG_CACHE_KEY = 'livo-app-config-v1';
 export const LOGIN_STYLES = ['neon', 'white', 'pink', 'blue'];
 
 export const DEFAULT_APP_CONFIG = {
-  theme: { primary: '#7c3aed', gold: '#f5b93f', background: '#1e0a3c', card: '#2a1152' },
+  theme: { primary: '#10b981', gold: '#f5b93f', background: '#f2fbf5', card: '#ffffff' },
   features: { moments: true, lucky_spin: true, my_tasks: true, chat_price: true, vip: true, host_dashboard: true },
   home_hero: { title: '1v1 Video Call', subtitle: 'Find your best match!' },
   login_style: { style: 'neon' },
