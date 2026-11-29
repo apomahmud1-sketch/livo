@@ -34,7 +34,7 @@ import { Crown, Eye, Gift, Heart, Phone, Video, X } from 'lucide-react-native';
 import { THEME, formatViewers } from '../config';
 import { useApp } from '../store';
 import { supabase } from '../supabase/client';
-import { isRoomBlocked } from '../supabase/host';
+import { getMyHostRow, isRoomBlocked, startHostHeartbeat } from '../supabase/host';
 import { fetchMyProfile, getSessionUser } from '../supabase/auth';
 import { joinLiveRoom, leaveLiveRoom, subscribeRoomPresence, subscribeRoomViewers } from '../supabase/presence';
 import { fetchRoomMessages, sendRoomMessage, subscribeRoomMessages } from '../supabase/room_messages';
@@ -170,6 +170,26 @@ export default function LiveRoomScreen({ route, navigation }) {
     })();
     return () => { cancelled = true; };
   }, []);
+
+  // Own-room heartbeat (2026-11-29): while the host sits in their
+  // own live room, keep last_seen fresh so Home keeps showing them
+  // live even if the dashboard heartbeat died before entering the
+  // room. Viewers never heartbeat for someone else's room. The
+  // heartbeat is deliberately NOT stopped on unmount — leaving the
+  // room must not mark the host offline (ending live marks offline
+  // explicitly); the toggle-off path stops it.
+  useEffect(() => {
+    if (!host || !host.profileId || !myId || host.profileId !== myId) return undefined;
+    let cancelled = false;
+    (async () => {
+      try {
+        const row = await getMyHostRow(myId);
+        if (cancelled || !row || !row.id) return;
+        startHostHeartbeat(row.id);
+      } catch (e) { /* heartbeat is best-effort */ }
+    })();
+    return () => { cancelled = true; };
+  }, [host, myId]);
 
   // Host chip self-heal: when the route host object has no
   // 8-digit ID or a "Host u-..." fallback name, fetch the host's
