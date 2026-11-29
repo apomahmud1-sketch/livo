@@ -3,7 +3,7 @@ import { Animated, BackHandler, Dimensions, Image, Modal, Pressable, ScrollView,
 import { LinearGradient } from 'expo-linear-gradient';
 import { StatusBar } from 'expo-status-bar';
 import { Ban, Camera, Check, Coins, Crown, Ellipsis, Eye, Gift, Heart, History, Mic, MicOff, Phone, RefreshCw, UserPlus, Users, Video, Volume2, VolumeX, X } from 'lucide-react-native';
-import { COLORS, PLATFORM_COMMISSION_PERCENT, THEME, formatViewers } from '../config';
+import { COLORS, THEME, formatViewers } from '../config';
 import { useApp } from '../store';
 import { supabase } from '../supabase/client';
 import { fetchMyProfile, getSessionUser } from '../supabase/auth';
@@ -923,31 +923,18 @@ export default function VideoCallScreen({ route, navigation }) {
         // nobody pays for an unanswered call.
         markCallMissed(rowId).catch(() => {});
       } else if (iAmCaller && joinedRef.current) {
-        // Await the settled charge first: only write the cost the
-        // wallet actually deducted.
-        const settled = await chargeCall(host, minutes, rate.coinsPerMinute);
-        if (settled && typeof settled.cost === 'number') {
-          // Record the finished call on the signalling row (billing
-          // already happened in the store above). Host share = cost
-          // after the platform commission, in diamonds.
-          const hostShare = Math.round((settled.cost * (100 - PLATFORM_COMMISSION_PERCENT)) / 100);
-          endCallRecord(rowId, {
-            durationSeconds: seconds,
-            billedMinutes: minutes,
-            costCoins: settled.cost,
-            hostEarningsDiamonds: hostShare,
-          }).catch(() => {});
-        } else {
-          // Charge refused (e.g. balance dropped mid-call) or the
-          // wallet write failed — still close the row so the other
-          // side is released, with no cost claimed.
-          endCallRecord(rowId, {
-            durationSeconds: seconds,
-            billedMinutes: 0,
-            costCoins: 0,
-            hostEarningsDiamonds: 0,
-          }).catch(() => {});
-        }
+        // Write the billing facts FIRST — the settle RPC reads the
+        // billed minutes from this row and moves the money
+        // server-side (full security 2026-11-29). If the settle
+        // then fails (e.g. balance dropped mid-call), the row keeps
+        // the minutes with cost 0: honest, nothing was paid.
+        await endCallRecord(rowId, {
+          durationSeconds: seconds,
+          billedMinutes: minutes,
+          costCoins: 0,
+          hostEarningsDiamonds: 0,
+        }).catch(() => {});
+        await chargeCall(host, minutes, rate.coinsPerMinute, rowId);
       } else {
         // Host side, or a caller whose Agora channel never joined:
         // close the row with no charge. endCallRecord never
