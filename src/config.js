@@ -126,27 +126,30 @@ export const COLORS = {
 // Video Call, the Gift sheet and Profile. Screen background is a
 // vertical gradient #341064 → #1c0538 → #12021f (see HomeScreen).
 export const THEME = {
-  page: '#0d0219',
-  deep: '#150329',
-  panel: '#1e0a3d',
-  panel2: '#2a1152',
-  sheet: '#1d0a3e',
-  line: 'rgba(255,255,255,0.09)',
-  text: '#f6f1ff',
-  dim: '#b9a8d9',
-  purple: '#8b3dff',
-  violet: '#7b2ff7',
-  violetDark: '#6d28d9',
-  pink: '#f43f9e',
-  pinkLight: '#ff5da2',
+  // Mint-white theme (2026-11-29, his pick): light mint page,
+  // white cards, mint primary, dark text. Messages + Moments were
+  // already #f0fdf4 — the theme now matches them.
+  page: '#f2fbf5',
+  deep: '#e6f7ec',
+  panel: '#ffffff',
+  panel2: '#ffffff',
+  sheet: '#ffffff',
+  line: 'rgba(15,23,42,0.08)',
+  text: '#0f172a',
+  dim: '#64748b',
+  purple: '#10b981',
+  violet: '#10b981',
+  violetDark: '#059669',
+  pink: '#059669',
+  pinkLight: '#34d399',
   gold: '#f7b733',
   gold2: '#ffd76a',
   goldDark: '#3d2400',
   red: '#ef2b3c',
   green: '#1fc457',
   blue: '#38bdf8',
-  tabActive: '#c99aff',
-  tabInactive: '#9d8bc4',
+  tabActive: '#059669',
+  tabInactive: '#94a3b8',
 };
 
 // Viewer counts abbreviate like the preview: 1240 → "1.2K".
