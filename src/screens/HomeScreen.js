@@ -10,7 +10,8 @@
 // right now." empty state shows. Viewer counts come from Realtime
 // presence — null (unknown) shows nothing, never an invented number.
 import React, { useEffect, useState } from 'react';
-import { FlatList, Image, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import { FlatList, Image, RefreshControl, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import { useFocusEffect } from '@react-navigation/native';
 import { LinearGradient } from 'expo-linear-gradient';
 import { StatusBar } from 'expo-status-bar';
 import { Bell, Crown, Eye, Users, Video, Zap } from 'lucide-react-native';
@@ -83,7 +84,20 @@ const HostCard = React.memo(function HostCard({ host, viewers, rate, navigation,
 });
 
 export default function HomeScreen({ navigation }) {
-  const { coins, hosts: allHosts, liveHostsLoaded, unreadTotal, getLiveCallRate, showToast } = useApp();
+  const { coins, hosts: allHosts, liveHostsLoaded, unreadTotal, getLiveCallRate, showToast, refreshHosts } = useApp();
+  // Pull-to-refresh (2026-11-29): the host list used to load once
+  // at startup, so a host who went live afterwards never appeared
+  // until the app restarted. Pulling down (or returning to Home)
+  // now re-fetches the live list from Supabase.
+  const [refreshing, setRefreshing] = useState(false);
+  const onRefresh = React.useCallback(async () => {
+    if (!refreshHosts) return;
+    setRefreshing(true);
+    try { await refreshHosts(); } finally { setRefreshing(false); }
+  }, [refreshHosts]);
+  useFocusEffect(React.useCallback(() => {
+    if (refreshHosts) refreshHosts();
+  }, [refreshHosts]));
   // Panel-driven config (app_config): theme colours, hero text, notice.
   const { theme: T, homeHero, noticeText, app_pages } = useAppConfig();
   // Belt-and-braces: the hero text must never crash Home — if the
@@ -301,6 +315,14 @@ export default function HomeScreen({ navigation }) {
         columnWrapperStyle={styles.row}
         renderItem={renderHost}
         contentContainerStyle={styles.list}
+        refreshControl={(
+          <RefreshControl
+            refreshing={refreshing}
+            onRefresh={onRefresh}
+            colors={[T.violet]}
+            tintColor={T.violet}
+          />
+        )}
         ListHeaderComponent={listHeader}
         removeClippedSubviews maxToRenderPerBatch={8} windowSize={8} initialNumToRender={8} updateCellsBatchingPeriod={50}
         ListEmptyComponent={
