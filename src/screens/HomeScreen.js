@@ -23,7 +23,7 @@ import { CoinIcon } from '../components/GiftSheet';
 // Live host card, like the preview: full-bleed photo, LIVE badge
 // top-left, gold rate pill top-right, name + pink ♀ + country code
 // + real viewer count at the bottom. Tapping opens the Live Room.
-const HostCard = React.memo(function HostCard({ host, viewers, rate, navigation, styles }) {
+const HostCard = React.memo(function HostCard({ host, viewers, rate, navigation, styles, theme }) {
   return (
     <TouchableOpacity
       style={styles.card}
@@ -34,7 +34,18 @@ const HostCard = React.memo(function HostCard({ host, viewers, rate, navigation,
         {host.photo ? (
           <Image source={host.photo} style={styles.photoImg} resizeMode="cover" />
         ) : (
-          <Text style={styles.avatar}>{host.name ? host.name[0] : '?'}</Text>
+          // No photo yet: a brand gradient + the initial in a circle,
+          // so the card looks finished instead of a dark empty box.
+          <LinearGradient
+            colors={[theme.violet, theme.purple, '#3b0764']}
+            start={{ x: 0, y: 0 }}
+            end={{ x: 1, y: 1 }}
+            style={styles.photoFallback}
+          >
+            <View style={styles.avatarCircle}>
+              <Text style={styles.avatar}>{host.name ? host.name[0] : '?'}</Text>
+            </View>
+          </LinearGradient>
         )}
         <LinearGradient
           colors={['rgba(10,0,20,0.28)', 'rgba(10,0,20,0)', 'rgba(10,0,20,0.82)']}
@@ -145,8 +156,9 @@ export default function HomeScreen({ navigation }) {
       rate={getLiveCallRate(item.rateTier).coinsPerMinute}
       navigation={navigation}
       styles={styles}
+      theme={T}
     />
-  ), [navigation, viewerCounts, getLiveCallRate, styles]);
+  ), [navigation, viewerCounts, getLiveCallRate, styles, T]);
 
   const goMatching = () => navigation.navigate('Matching');
 
@@ -234,7 +246,9 @@ export default function HomeScreen({ navigation }) {
       {showLiveHosts ? (
         <View style={styles.sectionHead}>
           <Text style={styles.sectionTitle}>Live Hosts</Text>
-          <View style={styles.liveBadge}>
+          {/* Header badge: its own style — the card's liveBadge is
+              absolutely positioned and would sit ON the title. */}
+          <View style={styles.headerLiveBadge}>
             <View style={styles.liveDot} />
             <Text style={styles.liveText}>LIVE</Text>
           </View>
@@ -371,7 +385,14 @@ const makeStyles = (t) => StyleSheet.create({
   photo: { alignItems: 'center', aspectRatio: 3 / 3.9, backgroundColor: t.panel2, borderRadius: 17, justifyContent: 'center', overflow: 'hidden' },
   photoImg: { height: '100%', position: 'absolute', width: '100%' },
   photoShade: { bottom: 0, left: 0, position: 'absolute', right: 0, top: 0 },
-  avatar: { color: '#fff', fontSize: 56, fontWeight: '700' },
+  // Photo-less host: gradient fills the whole card + the initial in
+  // a soft circle, so the card never looks like an empty dark box.
+  photoFallback: { alignItems: 'center', height: '100%', justifyContent: 'center', width: '100%' },
+  avatarCircle: { alignItems: 'center', backgroundColor: 'rgba(255,255,255,0.14)', borderColor: 'rgba(255,255,255,0.35)', borderRadius: 999, borderWidth: 1.5, height: 96, justifyContent: 'center', width: 96 },
+  avatar: { color: '#fff', fontSize: 44, fontWeight: '700' },
+  // Card badge: absolute, top-left of the photo. The section header
+  // must NOT reuse this — it would float over the title.
+  headerLiveBadge: { alignItems: 'center', backgroundColor: t.red, borderRadius: 6, flexDirection: 'row', gap: 4, paddingHorizontal: 7, paddingVertical: 3 },
   liveBadge: { alignItems: 'center', backgroundColor: t.red, borderRadius: 6, flexDirection: 'row', gap: 4, left: 8, paddingHorizontal: 7, paddingVertical: 3, position: 'absolute', top: 8 },
   liveDot: { backgroundColor: '#fff', borderRadius: 3, height: 6, width: 6 },
   liveText: { color: '#fff', fontSize: 10, fontWeight: '900', letterSpacing: 0.6 },
