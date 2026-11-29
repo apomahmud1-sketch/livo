@@ -255,73 +255,85 @@ export function setVip({ vipLevel, days, kind = 'vip_purchase', reference }) {
   });
 }
 
-// ── Host earnings (best-effort) ──────────────────────────────────
-// Credits diamonds to a host's own profile (looked up through the
-// hosts table by host_id) and bumps hosts.earnings_diamonds, plus a
-// transactions row for the host. Returns { ok: true } on success
-// or { ok: false, error } on failure. On failure AFTER the host
-// was found, a transactions row kind='host_credit_failed' is
-// written for the host's profile so the shortfall is visible to
-// the panel instead of vanishing. Never throws and never blocks
-// the caller — if the host cannot be found, the caller's side of
-// the payment has already been recorded by adjustWallet.
-export async function creditHostEarnings(hostId, diamonds, kind = 'call_earnings', reference, counterpartyId = null) {
-  if (!hostId || !diamonds || diamonds <= 0 || !supabase) {
-    return { ok: false, error: 'invalid' };
+// ── Server-side settle (full security, 2026-11-29) ─────────────────
+// ALL call/gift money moves through the settle_call_or_gift Postgres
+// function (SECURITY DEFINER): it reads the real price/rate from the
+// DB, checks the caller's balance, deducts the caller and credits
+// the host 70% — the app never writes another user's balance, so
+// RLS holes #1/#2 are closed for good. Rejected settles are logged
+// to security_events server-side (with the IP/device passed here).
+// Returns { ok, cost, host_share } or { ok: false, error }.
+// Never throws. Serialised through the same queue as adjustWallet.
+const SETTLE_APP_VERSION = '28e';
+let cachedSettleDeviceId = null;
+let cachedSettleIp = null;
+async function settleContext() {
+  try {
+    if (!cachedSettleDeviceId) {
+      cachedSettleDeviceId = await AsyncStorage.getItem('livo-device-id-v1');
+      if (!cachedSettleDeviceId) {
+        cachedSettleDeviceId =
+          'dev-' + Math.random().toString(36).slice(2, 10) + Date.now().toString(36);
+        await AsyncStorage.setItem('livo-device-id-v1', cachedSettleDeviceId);
+      }
+    }
+  } catch (e) {
+    cachedSettleDeviceId = null;
   }
   try {
-    const hostRes = await withTimeout(
-      supabase
-        .from('hosts')
-        .select('profile_id,earnings_diamonds')
-        .eq('host_id', String(hostId))
-        .maybeSingle(),
-    );
-    const host = hostRes && hostRes.data;
-    if (!host || !host.profile_id) return { ok: false, error: 'host-not-found' };
-    const recordFailure = async (err) => {
-      try {
-        await supabase.from('transactions').insert({
-          profile_id: host.profile_id,
-          kind: 'host_credit_failed',
-          amount_coins: 0,
-          amount_diamonds: diamonds,
-          reference: reference || null,
-        });
-      } catch (e) { /* the failure row itself is best-effort */ }
-      return { ok: false, error: err };
-    };
-    const profRes = await withTimeout(
-      supabase
-        .from('profiles')
-        .select('diamonds')
-        .eq('id', host.profile_id)
-        .single(),
-    );
-    const prof = profRes && profRes.data;
-    if (!profRes || profRes.error || !prof) return recordFailure('profile-not-found');
-    const { error: upErr } = await supabase
-      .from('profiles')
-      .update({ diamonds: (prof.diamonds || 0) + diamonds })
-      .eq('id', host.profile_id);
-    if (upErr) return recordFailure('profile-update-failed');
-    const { error: hostErr } = await supabase
-      .from('hosts')
-      .update({ earnings_diamonds: (host.earnings_diamonds || 0) + diamonds })
-      .eq('host_id', String(hostId));
-    if (hostErr) return recordFailure('host-update-failed');
-    const { error: txErr } = await supabase.from('transactions').insert({
-      profile_id: host.profile_id,
-      kind,
-      amount_coins: 0,
-      amount_diamonds: diamonds,
-      reference: reference || null,
-      counterparty_id: counterpartyId || null,
-    });
-    if (txErr) return recordFailure('receipt-failed');
-    return { ok: true };
+    if (!cachedSettleIp) {
+      const res = await withTimeout(fetch('https://api.ipify.org?format=json'), 3000);
+      const j = res ? await res.json().catch(() => null) : null;
+      if (j && j.ip) cachedSettleIp = String(j.ip);
+    }
   } catch (e) {
-    return { ok: false, error: 'failed' };
+    /* IP is best-effort only — the settle works without it */
+  }
+  return { device: cachedSettleDeviceId, ip: cachedSettleIp, appVersion: SETTLE_APP_VERSION };
+}
+
+export function settleCallOrGift({ kind, callId, giftId, hostCode }) {
+  return enqueue(async () => {
+    const user = await getSignedInUser();
+    if (!user) return { ok: false, error: 'not-signed-in' };
+    if (!supabase) return { ok: false, error: 'update-failed' };
+    const ctx = await settleContext();
+    const rpcRes = await withTimeout(
+      supabase.rpc('settle_call_or_gift', {
+        p_kind: kind,
+        p_call_id: callId || null,
+        p_gift_id: giftId || null,
+        p_host_code: hostCode ? String(hostCode) : null,
+        p_ip: ctx.ip,
+        p_device: ctx.device,
+        p_app_version: ctx.appVersion,
+      }),
+    );
+    if (rpcRes === null || !rpcRes || rpcRes.error) return { ok: false, error: 'update-failed' };
+    const data = rpcRes.data;
+    if (!data || typeof data !== 'object') return { ok: false, error: 'update-failed' };
+    return data;
+  });
+}
+
+// Report a suspicious event the app itself spotted (e.g. a write
+// rejected by RLS, a failed sign-in burst). Best-effort, never throws.
+export async function reportSecurityEvent(eventType, detail) {
+  try {
+    const user = await getSignedInUser();
+    if (!user || !supabase) return false;
+    const ctx = await settleContext();
+    const { error } = await supabase.from('security_events').insert({
+      actor_id: user.id,
+      event_type: eventType,
+      detail: detail || {},
+      ip: ctx.ip,
+      device: ctx.device,
+      app_version: ctx.appVersion,
+    });
+    return !error;
+  } catch (e) {
+    return false;
   }
 }
 
