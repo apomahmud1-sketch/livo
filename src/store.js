@@ -216,6 +216,19 @@ export function AppProvider({ children }) {
     })();
     return () => { cancelled = true; };
   }, []);
+  // [Live] Manual refresh (Home pull-to-refresh + focus): re-fetch
+  // the live host list so a host who went live after startup shows
+  // up without restarting the app. A failed refresh keeps the old
+  // list — it never blanks Home.
+  const refreshHosts = React.useCallback(async () => {
+    try {
+      const hostsLive = await fetchLiveHosts();
+      if (hostsLive && hostsLive.length > 0) {
+        setHosts(hostsLive);
+        setLiveHostsLoaded(true);
+      }
+    } catch (e) { /* keep the old list */ }
+  }, []);
   // [Live] Resolved catalog: live rows when loaded, config demo
   // defaults otherwise. Screens read these, never config.js directly.
   const callRates = liveCallRates || CALL_RATES;
@@ -1044,8 +1057,8 @@ export function AppProvider({ children }) {
     // transactions on the live level ladder (LV_ROWS fallback);
     // spinPrizes / freeSpinsPerDay / checkinRewards are the live
     // spin + check-in values (hardcoded fallbacks when missing).
-    () => ({ coins, diamonds, following, toggleFollow, sendGift, spendDiamonds, buyCoinPack, buyDiamondPack, chargeCall, chargeVoiceCall, callHistory, toast, showToast, hosts, setHostOnline, setHostRate, userCountry /* [F3] */, addRewardCoins, recordSpin, recordCheckin, spinsUsedToday, lastSpinDate, lastCheckinDate, checkinStreak, giftsSent, claimedTasks, claimTask, vipLevel, vipUntil, buyVip /* [Vero] */, callRates, coinPacks, gifts, vipPacks, diamondPacks, frames, getLiveCallRate, getLiveVoiceCallRate, liveSource /* [Live] */, liveHostsLoaded /* [Live-only Home] */, signedIn, walletStatus, iapStatus, transactions, refreshWallet, refreshTransactions /* [Wallet] */, unreadTotal, refreshUnreadTotal, levelInfo, spinPrizes, freeSpinsPerDay, checkinRewards, updateMyProfile }),
-    [coins, diamonds, following, callHistory, toast, hosts, spinsUsedToday, lastSpinDate, lastCheckinDate, checkinStreak, giftsSent, claimedTasks, vipLevel, vipUntil, callRates, coinPacks, gifts, vipPacks, diamondPacks, frames, liveSource, liveHostsLoaded, signedIn, walletStatus, iapStatus, transactions, userCountry, unreadTotal, levelInfo, spinPrizes, freeSpinsPerDay, checkinRewards]
+    () => ({ coins, diamonds, following, toggleFollow, sendGift, spendDiamonds, buyCoinPack, buyDiamondPack, chargeCall, chargeVoiceCall, callHistory, toast, showToast, hosts, setHostOnline, setHostRate, userCountry /* [F3] */, addRewardCoins, recordSpin, recordCheckin, spinsUsedToday, lastSpinDate, lastCheckinDate, checkinStreak, giftsSent, claimedTasks, claimTask, vipLevel, vipUntil, buyVip /* [Vero] */, callRates, coinPacks, gifts, vipPacks, diamondPacks, frames, getLiveCallRate, getLiveVoiceCallRate, liveSource /* [Live] */, liveHostsLoaded /* [Live-only Home] */, refreshHosts, signedIn, walletStatus, iapStatus, transactions, refreshWallet, refreshTransactions /* [Wallet] */, unreadTotal, refreshUnreadTotal, levelInfo, spinPrizes, freeSpinsPerDay, checkinRewards, updateMyProfile }),
+    [coins, diamonds, following, callHistory, toast, hosts, spinsUsedToday, lastSpinDate, lastCheckinDate, checkinStreak, giftsSent, claimedTasks, vipLevel, vipUntil, callRates, coinPacks, gifts, vipPacks, diamondPacks, frames, liveSource, liveHostsLoaded, refreshHosts, signedIn, walletStatus, iapStatus, transactions, userCountry, unreadTotal, levelInfo, spinPrizes, freeSpinsPerDay, checkinRewards]
     // [/F1]
   );
 
