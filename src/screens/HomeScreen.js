@@ -326,7 +326,12 @@ export default function HomeScreen({ navigation }) {
         ListHeaderComponent={listHeader}
         removeClippedSubviews maxToRenderPerBatch={8} windowSize={8} initialNumToRender={8} updateCellsBatchingPeriod={50}
         ListEmptyComponent={
-          showLiveHosts ? <Text style={styles.empty}>No hosts live right now.</Text> : null
+          showLiveHosts ? (
+            <View>
+              <Text style={styles.empty}>No hosts live right now.</Text>
+              <Text style={styles.emptySub}>Pull down to refresh.</Text>
+            </View>
+          ) : null
         }
       />
     </LinearGradient>
@@ -380,33 +385,33 @@ const makeStyles = (t) => StyleSheet.create({
   },
   bellBadgeTxt: { color: '#fff', fontSize: 9.5, fontWeight: '900' },
   // Hero banner.
-  hero: { borderRadius: 20, marginHorizontal: 14, marginTop: 2, minHeight: 158, paddingHorizontal: 18, paddingVertical: 18 },
+  hero: { borderRadius: 20, marginHorizontal: 14, marginTop: 2, minHeight: 132, paddingHorizontal: 18, paddingVertical: 14 },
   // App notice banner (Mother Panel) — gold bg, dark text.
   noticeBanner: { backgroundColor: t.gold, borderRadius: 12, marginHorizontal: 14, marginTop: 2, paddingHorizontal: 14, paddingVertical: 10 },
   noticeText: { color: '#1f2937', fontSize: 13.5, fontWeight: '700' },
   // Rewards banner (App Builder `home:rewards`) — gold, like the panel preview.
-  rewardsBanner: { backgroundColor: t.gold, borderRadius: 12, marginHorizontal: 14, marginTop: 14, paddingHorizontal: 14, paddingVertical: 12 },
+  rewardsBanner: { backgroundColor: t.gold, borderRadius: 12, marginHorizontal: 14, marginTop: 10, paddingHorizontal: 14, paddingVertical: 10 },
   rewardsBannerTxt: { color: '#3b2a00', fontSize: 13, fontWeight: '800' },
-  heroTitle: { color: '#ffe259', fontSize: 21, fontWeight: '900', textShadowColor: 'rgba(0,0,0,0.35)', textShadowOffset: { width: 0, height: 2 }, textShadowRadius: 10 },
+  heroTitle: { color: '#ffe259', fontSize: 20, fontWeight: '900', textShadowColor: 'rgba(0,0,0,0.35)', textShadowOffset: { width: 0, height: 2 }, textShadowRadius: 10 },
   heroSub: { color: '#fff', fontSize: 13.5, fontWeight: '700', marginTop: 4 },
-  startMatchBtn: { alignSelf: 'flex-start', borderRadius: 999, marginTop: 16, minHeight: 40, paddingHorizontal: 17, paddingVertical: 9 },
+  startMatchBtn: { alignSelf: 'flex-start', borderRadius: 999, marginTop: 12, minHeight: 40, paddingHorizontal: 17, paddingVertical: 9 },
   startMatchTxt: { color: '#fff', fontSize: 14.5, fontWeight: '900' },
   // Tiles.
-  tiles: { flexDirection: 'row', gap: 10, marginHorizontal: 14, marginTop: 14 },
+  tiles: { flexDirection: 'row', gap: 10, marginHorizontal: 14, marginTop: 10 },
   tileWrap: { flex: 1 },
-  tile: { borderRadius: 17, minHeight: 96, paddingBottom: 11, paddingHorizontal: 6, paddingTop: 13 },
+  tile: { borderRadius: 17, minHeight: 84, paddingBottom: 11, paddingHorizontal: 6, paddingTop: 10 },
   tileIcon: { alignItems: 'center', backgroundColor: 'rgba(255,255,255,0.22)', borderRadius: 12, height: 40, justifyContent: 'center', width: 40 },
-  tileTitle: { color: '#fff', fontSize: 13.5, fontWeight: '800', marginTop: 10 },
+  tileTitle: { color: '#fff', fontSize: 13.5, fontWeight: '800', marginTop: 7 },
   tileSub: { color: 'rgba(255,255,255,0.85)', fontSize: 11, fontWeight: '600', marginTop: 1 },
   // Section header.
-  sectionHead: { alignItems: 'center', flexDirection: 'row', gap: 8, marginBottom: 11, marginHorizontal: 16, marginTop: 19 },
+  sectionHead: { alignItems: 'center', flexDirection: 'row', gap: 8, marginBottom: 8, marginHorizontal: 16, marginTop: 14 },
   sectionTitle: { color: t.text, fontSize: 17, fontWeight: '900' },
   seeAll: { color: t.dim, fontSize: 13, fontWeight: '800' },
   // Host grid.
-  list: { paddingBottom: 24, paddingHorizontal: 14 },
-  row: { gap: 11 },
-  card: { flex: 1, marginBottom: 11 },
-  photo: { alignItems: 'center', aspectRatio: 3 / 3.9, backgroundColor: t.panel2, borderRadius: 17, justifyContent: 'center', overflow: 'hidden' },
+  list: { paddingBottom: 24, paddingHorizontal: 12 },
+  row: { gap: 10 },
+  card: { flex: 1, marginBottom: 10 },
+  photo: { alignItems: 'center', aspectRatio: 3 / 4.05, backgroundColor: t.panel2, borderRadius: 17, justifyContent: 'center', overflow: 'hidden' },
   photoImg: { height: '100%', position: 'absolute', width: '100%' },
   photoShade: { bottom: 0, left: 0, position: 'absolute', right: 0, top: 0 },
   // Photo-less host: gradient fills the whole card + the initial in
@@ -446,4 +451,5 @@ const makeStyles = (t) => StyleSheet.create({
   belowRow: { alignItems: 'center', flexDirection: 'row', gap: 4, marginTop: 6, paddingHorizontal: 2 },
   belowViewers: { color: t.dim, fontSize: 12, fontWeight: '700' },
   empty: { color: t.dim, fontSize: 14, marginTop: 40, textAlign: 'center' },
+  emptySub: { color: t.dim, fontSize: 12.5, marginTop: 6, textAlign: 'center' },
 });
