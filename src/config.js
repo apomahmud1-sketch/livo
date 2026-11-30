@@ -121,10 +121,9 @@ export const COLORS = {
 };
 
 // ── New UI theme (2026-11-25) ────────────────────────────────────
-// Dark purple + gold, taken exactly from the approved preview
-// (livo-new-ui-preview). Used by Home, Matching, Live Room,
-// Video Call, the Gift sheet and Profile. Screen background is a
-// vertical gradient #341064 → #1c0538 → #12021f (see HomeScreen).
+// Mint-white theme (2026-11-29, his pick): light mint page, white
+// cards, mint primary, dark text. Used by Home, Matching, Live Room,
+// Video Call, the Gift sheet and Profile.
 export const THEME = {
   // Mint-white theme (2026-11-29, his pick): light mint page,
   // white cards, mint primary, dark text. Messages + Moments were
