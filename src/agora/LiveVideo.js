@@ -1155,6 +1155,6 @@ const styles = StyleSheet.create({
   errorOverlay: { alignItems: 'center', bottom: 0, justifyContent: 'center', left: 0, position: 'absolute', right: 0, top: 0 },
   errorPill: { backgroundColor: 'rgba(0,0,0,0.65)', borderRadius: 14, marginHorizontal: 28, padding: 14 },
   errorPillText: { color: '#fff', fontSize: 13, lineHeight: 18, textAlign: 'center' },
-  retryBtn: { alignSelf: 'center', backgroundColor: '#ec4899', borderRadius: 20, marginTop: 12, paddingHorizontal: 20, paddingVertical: 9 },
+  retryBtn: { alignSelf: 'center', backgroundColor: COLORS.purple, borderRadius: 20, marginTop: 12, paddingHorizontal: 20, paddingVertical: 9 },
   retryBtnText: { color: '#fff', fontSize: 14, fontWeight: 'bold' },
 });
