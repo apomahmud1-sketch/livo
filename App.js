@@ -64,8 +64,8 @@ function Toast() {
 // 9px labels, 20px lucide icons (stroke 1.9 inactive / 2.5 active),
 // centre raised 49px circle with Video icon,
 // Messages badge shows the real unread count from the store.
-// [New UI 2026-11-25] Purple-gold theme: dark purple bar,
-// active #c99aff, inactive #9d8bc4, centre FAB purple gradient.
+// [Mint theme 2026-11-29] floating mint-white bar, active mint,
+// inactive grey, centre FAB mint gradient.
 // Tab order: Home / Moments / Live / Messages / Me.
 function MainTabs() {
   // Real unread badge: unreadTotal comes from the store (another
@@ -556,9 +556,9 @@ const styles = StyleSheet.create({
   blockedText: { color: THEME.dim, fontSize: 15, lineHeight: 22, textAlign: 'center' },
   blockedBtn: { backgroundColor: THEME.violet, borderRadius: 24, marginTop: 28, paddingHorizontal: 24, paddingVertical: 12 },
   blockedBtnTxt: { color: '#fff', fontSize: 15, fontWeight: 'bold' },
-  // Bottom nav — [New UI] dark purple bar, 70px total (8 + 50 + 12).
+  // Bottom nav — floating mint-white bar, 70px total (8 + 50 + 12).
   tabBar: {
-    backgroundColor: '#100320',
+    backgroundColor: THEME.page,
     borderRadius: 26,
     borderTopWidth: 0,
     elevation: 8,
