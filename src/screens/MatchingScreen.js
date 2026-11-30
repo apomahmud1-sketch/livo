@@ -217,7 +217,7 @@ export default function MatchingScreen({ navigation }) {
             onPress={() => navigation.navigate('VideoCall', { host: candidate })}
             activeOpacity={0.85}
           >
-            <LinearGradient colors={['#ff5da2', '#f43f9e']} start={{ x: 0, y: 0 }} end={{ x: 1, y: 0 }} style={styles.callBtn}>
+            <LinearGradient colors={[THEME.violet, THEME.violetDark]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 0 }} style={styles.callBtn}>
               <Text style={styles.callBtnTxt}>Start Video Call</Text>
             </LinearGradient>
           </TouchableOpacity>
@@ -319,14 +319,14 @@ const styles = StyleSheet.create({
   callBtn: { alignItems: 'center', borderRadius: 999, marginTop: 16, minHeight: 48, paddingVertical: 13 },
   callBtnTxt: { color: '#fff', fontSize: 16, fontWeight: '900' },
   nextBtn: { alignItems: 'center', marginTop: 12, paddingVertical: 6 },
-  nextTxt: { color: THEME.gold2, fontSize: 14, fontWeight: '800' },
+  nextTxt: { color: THEME.violetDark, fontSize: 14, fontWeight: '800' },
   noneCard: { alignItems: 'center', marginTop: 22 },
   noneTxt: { color: THEME.dim, fontSize: 15, fontWeight: '700', lineHeight: 22, textAlign: 'center' },
   retryBtn: { alignItems: 'center', borderRadius: 999, marginTop: 16, minHeight: 46, paddingHorizontal: 28, paddingVertical: 12 },
   retryTxt: { color: '#fff', fontSize: 15, fontWeight: '900' },
   cancelBtn: {
     alignSelf: 'center',
-    backgroundColor: 'rgba(139,61,255,0.14)',
+    backgroundColor: 'rgba(16,185,129,0.12)',
     borderColor: THEME.purple,
     borderRadius: 999,
     borderWidth: 2,
@@ -335,5 +335,5 @@ const styles = StyleSheet.create({
     paddingVertical: 13,
     width: '72%',
   },
-  cancelTxt: { color: '#e9dcff', fontSize: 16.5, fontWeight: '900', textAlign: 'center' },
+  cancelTxt: { color: THEME.violetDark, fontSize: 16.5, fontWeight: '900', textAlign: 'center' },
 });
