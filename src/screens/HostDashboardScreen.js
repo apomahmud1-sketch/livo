@@ -45,7 +45,7 @@ import { useApp } from '../store';
 import { useAppConfig, genderViewFor } from '../appConfig';
 import { supabase } from '../supabase/client';
 import { withTimeout } from '../supabase/timeout';
-import { fetchMyProfile } from '../supabase/auth';
+import { fetchMyProfile, signOut } from '../supabase/auth';
 import {
   ensureHostRow,
   fetchHostEarnings,
@@ -121,11 +121,12 @@ export default function HostDashboardScreen({ navigation, route }) {
   const isFemale = String((profile && profile.gender) || '').toLowerCase() === 'female';
   // Gender-based view (panel app_config → gender_views): the Go Live
   // button only shows when this user's view is 'host'. The approved
-  // + female gates inside goLive() are unchanged. Fail open: no live
-  // config or an unknown gender keeps the button (current behaviour).
+  // + female gates inside goLive() are unchanged. Fail CLOSED: no
+  // live config or an unknown gender hides the button until the
+  // config loads and the gender is known.
   const appCfg = useAppConfig();
-  const showGoLive = !appCfg.configLive
-    || genderViewFor(appCfg, profile && profile.gender) === 'host';
+  const showGoLive = appCfg.configLive
+    && genderViewFor(appCfg, profile && profile.gender) === 'host';
   // Store host with the same host_id, so Home updates at once when
   // this host toggles online / changes rate in this session.
   const storeHost = hostRow ? hosts.find((h) => String(h.id) === String(hostRow.host_id)) : null;
@@ -364,6 +365,12 @@ export default function HostDashboardScreen({ navigation, route }) {
     }
   };
 
+  // Online switch. Turning ON does NOT write is_online=true
+  // directly — the host only appears LIVE on Home once the Agora
+  // join confirms (VideoCallScreen, liveJoined — H1). So turning
+  // on starts the Go Live flow (which joins the channel); the
+  // join-confirm effect there marks the host live. Turning OFF
+  // takes the host offline at once.
   const toggleOnline = async () => {
     if (!hostRow) return;
     if (!approved) {
@@ -371,21 +378,19 @@ export default function HostDashboardScreen({ navigation, route }) {
       return;
     }
     const next = !online;
-    setOnline(next);
-    const ok = await setHostOnline(hostRow.id, next);
-    if (!ok) {
-      setOnline(!next);
-      showToast('Online status was not saved — please try again');
+    if (next) {
+      goLive();
       return;
     }
-    if (next) startHostHeartbeat(hostRow.id);
-    else stopHostHeartbeat(true);
-    if (storeHost) setStoreHostOnline(storeHost.id, next);
-    showToast(
-      next
-        ? "You're online — your live is now showing on Home"
-        : "You're offline — your live is no longer on Home"
-    );
+    setOnline(false);
+    const ok = await setHostOnline(hostRow.id, false);
+    if (!ok) {
+      showToast('Offline status was not saved — please try again');
+      return;
+    }
+    stopHostHeartbeat(true);
+    if (storeHost) setStoreHostOnline(storeHost.id, false);
+    showToast("You're offline — your live is no longer on Home");
   };
 
   const pickRate = async (tierId) => {
@@ -535,7 +540,10 @@ export default function HostDashboardScreen({ navigation, route }) {
       <View style={[styles.bg, styles.center]}>
         <Text style={styles.loginTitle}>Sign in</Text>
         <Text style={styles.loginSub}>Please sign in to see the Host Dashboard.</Text>
-        <TouchableOpacity style={styles.loginBtn} onPress={() => navigation.navigate('Login')}>
+        {/* No session: sign out properly so the auth gate shows the
+            Login screen — navigate('Login') is a dead end here
+            ('Login' does not exist in the signed-in navigator). */}
+        <TouchableOpacity style={styles.loginBtn} onPress={() => { signOut().catch(() => {}); }}>
           <Text style={styles.loginBtnText}>Sign in</Text>
         </TouchableOpacity>
       </View>
@@ -926,8 +934,8 @@ const styles = StyleSheet.create({
   historyTitle: { fontSize: 14, fontWeight: 'bold', marginBottom: 4 },
   historyWrap: { marginTop: 16 },
   hostId: { color: COLORS.grey, fontSize: 13, marginTop: 2 },
-  incomeBtn: { backgroundColor: '#7c3aed', borderRadius: 16, elevation: 2, marginTop: 16, padding: 16 },
-  incomeBtnSub: { color: '#ede9fe', fontSize: 13, lineHeight: 18, marginTop: 4 },
+  incomeBtn: { backgroundColor: COLORS.purple, borderRadius: 16, elevation: 2, marginTop: 16, padding: 16 },
+  incomeBtnSub: { color: '#ffffff', fontSize: 13, lineHeight: 18, marginTop: 4 },
   incomeBtnText: { color: '#fff', fontSize: 18, fontWeight: 'bold' },
   input: { borderColor: COLORS.lightGrey, borderRadius: 12, borderWidth: 1, color: COLORS.dark, fontSize: 15, paddingHorizontal: 12, paddingVertical: 10 },
   knobLeft: { alignSelf: 'flex-start' },
