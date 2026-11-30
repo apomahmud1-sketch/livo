@@ -1,6 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { Alert, Image, ImageBackground, SafeAreaView, StyleSheet, Text, TouchableOpacity, View, useWindowDimensions } from 'react-native';
-import { Video } from 'expo-av';
+import { Alert, Image, ImageBackground, SafeAreaView, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import { VideoView, useVideoPlayer } from 'expo-video';
 import { LinearGradient } from 'expo-linear-gradient';
 import { Path, Svg } from 'react-native-svg';
 import { signInWithGoogle } from '../supabase/auth';
@@ -99,7 +99,9 @@ function paletteFor(style, primary) {
 }
 
 export default function LoginScreen({ navigation }) {
-  const [agreed, setAgreed] = useState(true);
+  // 18+ agreement: unchecked by default — consent must be an
+  // explicit tap, never pre-ticked.
+  const [agreed, setAgreed] = useState(false);
   const [busy, setBusy] = useState(false);
   // Video failed to load/play — hide it so the poster underneath
   // shows instead of a black box.
@@ -107,10 +109,22 @@ export default function LoginScreen({ navigation }) {
   // Login design + panel primary colour (app_config).
   const { loginStyle, theme } = useAppConfig();
   const p = paletteFor(loginStyle, theme.violet);
-  // Full-screen video size: expo-av's Video ignores flex /
-  // absoluteFill on this device (28j/28l still rendered it small in
-  // the top-left corner) — only explicit pixel dimensions size it.
-  const { width: winW, height: winH } = useWindowDimensions();
+  // Full-screen login video (expo-video VideoView): the native
+  // view honours contentFit="cover" + absoluteFill, unlike
+  // expo-av's Video which rendered small in the top-left corner
+  // on this device (28j/28l/28m). The poster underneath shows if
+  // the player errors.
+  const loginPlayer = useVideoPlayer(require('../../assets/login-bg.mp4'), (player) => {
+    player.loop = true;
+    player.muted = true;
+    player.play();
+  });
+  useEffect(() => {
+    const sub = loginPlayer.addListener('statusChange', (payload) => {
+      if (payload && payload.status === 'error') setVideoFailed(true);
+    });
+    return () => sub.remove();
+  }, [loginPlayer]);
   // Legal pages open INSIDE the app (LegalScreen) — never a browser.
   const openLegal = (kind) => {
     if (navigation) navigation.navigate('Legal', { kind });
@@ -149,22 +163,16 @@ export default function LoginScreen({ navigation }) {
         <>
           {/* Poster fallback layer — always underneath the video. */}
           <ImageBackground source={require('../../assets/login-poster.jpg')} resizeMode="cover" style={StyleSheet.absoluteFill} />
-          {/* Video with EXPLICIT screen dimensions — flex /
-              absoluteFill alone does not size expo-av's Video on
-              this device (it stayed small in the top-left corner
-              in 28j and 28l); width/height in pixels do. */}
+          {/* VideoView (expo-video): native view, fills the whole
+              screen with contentFit="cover" — no explicit pixel
+              dimensions needed. */}
           {!videoFailed && (
-            <View style={StyleSheet.absoluteFill}>
-              <Video
-                source={require('../../assets/login-bg.mp4')}
-                style={{ width: winW, height: winH }}
-                resizeMode={Video.RESIZE_MODE_COVER}
-                shouldPlay
-                isLooping
-                isMuted
-                onError={() => setVideoFailed(true)}
-              />
-            </View>
+            <VideoView
+              player={loginPlayer}
+              style={StyleSheet.absoluteFill}
+              contentFit="cover"
+              nativeControls={false}
+            />
           )}
           <LinearGradient colors={p.overlay} style={StyleSheet.absoluteFill} />
         </>
