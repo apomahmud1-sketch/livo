@@ -6,7 +6,6 @@
 // same way as the Wallet (agentWhatsAppNumber, WalletScreen).
 import React from 'react';
 import { Linking, ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
-import { LinearGradient } from 'expo-linear-gradient';
 import { THEME } from '../config';
 import { useApp } from '../store';
 import { agentWhatsAppNumber } from './WalletScreen';
@@ -41,7 +40,7 @@ export default function AgentDetailScreen({ navigation, route }) {
   };
 
   return (
-    <LinearGradient colors={['#341064', '#1c0538', '#12021f']} style={styles.bg}>
+    <View style={styles.bg}>
       <ScrollView contentContainerStyle={styles.wrap}>
         <View style={styles.header}>
           <TouchableOpacity onPress={goBack}>
@@ -76,7 +75,7 @@ export default function AgentDetailScreen({ navigation, route }) {
           </Text>
         </View>
       </ScrollView>
-    </LinearGradient>
+    </View>
   );
 }
 
@@ -84,7 +83,7 @@ const styles = StyleSheet.create({
   avatar: { alignItems: 'center', backgroundColor: THEME.gold, borderRadius: 36, height: 72, justifyContent: 'center', width: 72 },
   avatarText: { color: '#3d2400', fontSize: 30, fontWeight: 'bold' },
   back: { color: THEME.text, fontSize: 28, fontWeight: 'bold' },
-  bg: { flex: 1 },
+  bg: { backgroundColor: THEME.page, flex: 1 },
   card: { alignItems: 'center', backgroundColor: THEME.panel2, borderRadius: 16, marginTop: 16, padding: 20 },
   cardTitle: { alignSelf: 'flex-start', color: THEME.text, fontSize: 17, fontWeight: 'bold', marginBottom: 10 },
   handle: { color: THEME.dim, fontSize: 14, marginTop: 4 },
