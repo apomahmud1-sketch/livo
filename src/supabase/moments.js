@@ -13,6 +13,7 @@
 // host id and the Live pill reflects the author's real presence.
 import { supabase } from './client';
 import { withTimeout } from './timeout';
+import { COLORS } from '../config';
 import { isHostOnlineNow } from './live';
 
 const UUID_RE =
@@ -32,7 +33,7 @@ function mapMoment(row, profileById, hostByProfileId) {
     host: {
       id: row.host_id || 'unknown',
       name,
-      color: '#7c3aed',
+      color: COLORS.purple,
       // Remote avatar when the profile has one; otherwise the card
       // renders the initial tile.
       photo: prof && prof.avatar_url ? { uri: prof.avatar_url } : null,
