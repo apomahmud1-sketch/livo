@@ -64,10 +64,15 @@ const HostCard = React.memo(function HostCard({ host, viewers, rate, navigation,
         <View style={styles.cardBottom}>
           <View style={styles.nameRow}>
             <Text style={styles.name} numberOfLines={1}>{host.name}</Text>
-            <Text style={styles.female}>♀</Text>
+            {/* Female symbol ONLY when the host is actually female —
+                never hardcoded on every card. */}
+            {String(host.gender || '').toLowerCase() === 'female' ? (
+              <Text style={styles.female}>♀</Text>
+            ) : null}
           </View>
           <View style={styles.metaRow}>
-            <Text style={styles.flagChip}>{host.country}</Text>
+            {/* Flag emoji (host.flag), not the country code text. */}
+            <Text style={styles.flagChip}>{host.flag || host.country}</Text>
           </View>
         </View>
       </View>
@@ -84,7 +89,7 @@ const HostCard = React.memo(function HostCard({ host, viewers, rate, navigation,
 });
 
 export default function HomeScreen({ navigation }) {
-  const { coins, hosts: allHosts, liveHostsLoaded, unreadTotal, getLiveCallRate, showToast, refreshHosts } = useApp();
+  const { coins, hosts: allHosts, liveHostsLoaded, unreadTotal, getLiveCallRate, refreshHosts } = useApp();
   // Pull-to-refresh (2026-11-29): the host list used to load once
   // at startup, so a host who went live afterwards never appeared
   // until the app restarted. Pulling down (or returning to Home)
@@ -266,11 +271,9 @@ export default function HomeScreen({ navigation }) {
             <View style={styles.liveDot} />
             <Text style={styles.liveText}>LIVE</Text>
           </View>
-          <View style={{ flex: 1 }} />
-          <TouchableOpacity onPress={() => showToast('Showing all live hosts')} activeOpacity={0.8}>
-            {/* See All: the grid below already shows every live host. */}
-            <Text style={styles.seeAll}>See All ›</Text>
-          </TouchableOpacity>
+          {/* The grid below already shows every live host, so there
+              is nothing more for "See All" to show — the dead
+              button (it only toasted) is removed. */}
         </View>
       ) : null}
     </View>
@@ -278,7 +281,8 @@ export default function HomeScreen({ navigation }) {
 
   return (
     <LinearGradient colors={[T.panel2, T.deep, shadeColor(T.page, -45)]} style={styles.bg}>
-      <StatusBar style="light" />
+      {/* Mint background — dark status-bar text, not light. */}
+      <StatusBar style="dark" />
       <View style={styles.topBar}>
         <View style={styles.logo}>
           <Crown size={19} color={T.gold} strokeWidth={2.4} />
@@ -406,7 +410,6 @@ const makeStyles = (t) => StyleSheet.create({
   // Section header.
   sectionHead: { alignItems: 'center', flexDirection: 'row', gap: 8, marginBottom: 8, marginHorizontal: 16, marginTop: 14 },
   sectionTitle: { color: t.text, fontSize: 17, fontWeight: '900' },
-  seeAll: { color: t.dim, fontSize: 13, fontWeight: '800' },
   // Host grid.
   list: { paddingBottom: 24, paddingHorizontal: 12 },
   row: { gap: 10 },
