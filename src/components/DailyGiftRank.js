@@ -13,7 +13,7 @@ import React from 'react';
 import { Image, Modal, ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import { X } from 'lucide-react-native';
 import { fetchDailyGiftRank } from '../supabase/wallet';
-import { COLORS } from '../config';
+import { COLORS, THEME } from '../config';
 
 // Start of today in Asia/Singapore, as an ISO string (UTC).
 export function sgtDayStartIso() {
@@ -47,7 +47,7 @@ export default function DailyGiftRank({ visible, hostProfileId, hostName, onClos
           <View style={styles.head}>
             <Text style={styles.title}>🏆 Daily gift rank{hostName ? ` — ${hostName}` : ''}</Text>
             <TouchableOpacity onPress={onClose} activeOpacity={0.8}>
-              <X size={20} color="#fff" strokeWidth={2.5} />
+              <X size={20} color={THEME.text} strokeWidth={2.5} />
             </TouchableOpacity>
           </View>
           <Text style={styles.sub}>Top gift senders today (Singapore time)</Text>
@@ -84,11 +84,11 @@ export default function DailyGiftRank({ visible, hostProfileId, hostName, onClos
 
 const styles = StyleSheet.create({
   shade: { backgroundColor: 'rgba(0,0,0,0.6)', flex: 1, justifyContent: 'flex-end' },
-  card: { backgroundColor: '#241536', borderTopLeftRadius: 20, borderTopRightRadius: 20, maxHeight: '75%', padding: 16 },
+  card: { backgroundColor: THEME.sheet, borderTopLeftRadius: 20, borderTopRightRadius: 20, maxHeight: '75%', padding: 16 },
   head: { alignItems: 'center', flexDirection: 'row', justifyContent: 'space-between' },
-  title: { color: '#fff', fontSize: 16, fontWeight: '900' },
-  sub: { color: '#cdbcf0', fontSize: 12, fontWeight: '700', marginTop: 4 },
-  empty: { color: '#cdbcf0', fontSize: 13, lineHeight: 18, paddingVertical: 18, textAlign: 'center' },
+  title: { color: THEME.text, fontSize: 16, fontWeight: '900' },
+  sub: { color: THEME.dim, fontSize: 12, fontWeight: '700', marginTop: 4 },
+  empty: { color: THEME.dim, fontSize: 13, lineHeight: 18, paddingVertical: 18, textAlign: 'center' },
   list: { marginTop: 10 },
   row: { alignItems: 'center', flexDirection: 'row', gap: 10, paddingVertical: 9 },
   medal: { fontSize: 18, textAlign: 'center', width: 30 },
@@ -96,7 +96,7 @@ const styles = StyleSheet.create({
   avatarFallback: { alignItems: 'center', backgroundColor: COLORS.purple, justifyContent: 'center' },
   avatarTxt: { color: '#fff', fontSize: 15, fontWeight: '900' },
   main: { flex: 1 },
-  name: { color: '#fff', fontSize: 14, fontWeight: '800' },
-  id: { color: '#cdbcf0', fontSize: 11, fontWeight: '700', marginTop: 1 },
-  diamonds: { color: '#ffe9a8', fontSize: 13, fontWeight: '900' },
+  name: { color: THEME.text, fontSize: 14, fontWeight: '800' },
+  id: { color: THEME.dim, fontSize: 11, fontWeight: '700', marginTop: 1 },
+  diamonds: { color: '#b45309', fontSize: 13, fontWeight: '900' },
 });
