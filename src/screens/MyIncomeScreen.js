@@ -118,7 +118,7 @@ export default function MyIncomeScreen({ navigation }) {
   };
 
   return (
-    <LinearGradient colors={['#341064', '#1c0538', '#12021f']} style={styles.bg}>
+    <View style={styles.bg}>
       <ScrollView contentContainerStyle={styles.wrap}>
         <View style={styles.header}>
           <TouchableOpacity onPress={goBack}>
@@ -133,7 +133,7 @@ export default function MyIncomeScreen({ navigation }) {
         ) : (
           <>
             <LinearGradient
-              colors={['#a855f7', '#ec4899', '#fb923c']}
+              colors={[THEME.violet, '#0d9488', '#065f46']}
               start={{ x: 0, y: 0 }}
               end={{ x: 1, y: 0 }}
               style={styles.balanceCard}
@@ -245,7 +245,7 @@ export default function MyIncomeScreen({ navigation }) {
           </>
         )}
       </ScrollView>
-    </LinearGradient>
+    </View>
   );
 }
 
@@ -255,7 +255,7 @@ const styles = StyleSheet.create({
   balanceLabel: { color: '#fff', fontSize: 15 },
   balanceSub: { color: '#fff', fontSize: 14, marginTop: 6, opacity: 0.9 },
   balanceValue: { color: '#fff', fontSize: 44, fontWeight: 'bold', marginTop: 4 },
-  bg: { flex: 1 },
+  bg: { backgroundColor: THEME.page, flex: 1 },
   card: { backgroundColor: THEME.panel2, borderRadius: 16, marginTop: 8, padding: 16 },
   cardText: { color: THEME.text, fontSize: 14, lineHeight: 21 },
   earnDate: { color: THEME.dim, fontSize: 13 },
@@ -275,8 +275,8 @@ const styles = StyleSheet.create({
   historyWrap: { marginTop: 16 },
   hostBtn: { alignItems: 'center', backgroundColor: THEME.violet, borderRadius: 16, marginTop: 14, paddingVertical: 13 },
   hostBtnText: { color: '#fff', fontSize: 15, fontWeight: 'bold' },
-  input: { backgroundColor: 'rgba(255,255,255,0.06)', borderColor: THEME.line, borderRadius: 12, borderWidth: 1, color: THEME.text, fontSize: 15, paddingHorizontal: 12, paddingVertical: 10 },
-  methodBtn: { alignItems: 'center', backgroundColor: 'rgba(255,255,255,0.06)', borderColor: THEME.line, borderRadius: 12, borderWidth: 1, flex: 1, marginHorizontal: 3, paddingVertical: 10 },
+  input: { backgroundColor: '#ffffff', borderColor: THEME.line, borderRadius: 12, borderWidth: 1, color: THEME.text, fontSize: 15, paddingHorizontal: 12, paddingVertical: 10 },
+  methodBtn: { alignItems: 'center', backgroundColor: '#ffffff', borderColor: THEME.line, borderRadius: 12, borderWidth: 1, flex: 1, marginHorizontal: 3, paddingVertical: 10 },
   methodBtnSel: { backgroundColor: THEME.violet, borderColor: THEME.violet },
   methodText: { color: THEME.text, fontSize: 14, fontWeight: 'bold' },
   methodTextSel: { color: '#fff' },
