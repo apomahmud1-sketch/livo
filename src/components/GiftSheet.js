@@ -83,7 +83,7 @@ export default function GiftSheet({ visible, host, onClose, onSent }) {
         <TouchableOpacity style={styles.veilTap} activeOpacity={1} onPress={onClose} />
         <View style={styles.sheet}>
           <View style={styles.header}>
-            <Gift size={21} color="#e879f9" strokeWidth={2.2} />
+            <Gift size={21} color={THEME.violet} strokeWidth={2.2} />
             <Text style={styles.title}>Send Gift</Text>
             <TouchableOpacity style={styles.closeBtn} onPress={onClose} activeOpacity={0.8}>
               <X size={18} color={THEME.text} strokeWidth={2.5} />
@@ -132,7 +132,7 @@ export default function GiftSheet({ visible, host, onClose, onSent }) {
             </View>
             <TouchableOpacity onPress={send} disabled={!selected} activeOpacity={0.85}>
               <LinearGradient
-                colors={['#8b3dff', '#d946ef']}
+                colors={[THEME.violet, THEME.violetDark]}
                 start={{ x: 0, y: 0 }}
                 end={{ x: 1, y: 0 }}
                 style={[styles.sendBtn, !selected && styles.sendBtnDisabled]}
@@ -152,7 +152,7 @@ const styles = StyleSheet.create({
   veilTap: { flex: 1 },
   sheet: {
     backgroundColor: THEME.sheet,
-    borderTopColor: 'rgba(255,255,255,0.14)',
+    borderTopColor: THEME.line,
     borderTopLeftRadius: 24,
     borderTopRightRadius: 24,
     borderTopWidth: 1,
@@ -163,7 +163,7 @@ const styles = StyleSheet.create({
   },
   header: { alignItems: 'center', flexDirection: 'row', marginBottom: 14 },
   title: { color: THEME.text, flex: 1, fontSize: 17.5, fontWeight: '900', marginLeft: 8 },
-  closeBtn: { alignItems: 'center', backgroundColor: 'rgba(255,255,255,0.1)', borderRadius: 17, height: 34, justifyContent: 'center', width: 34 },
+  closeBtn: { alignItems: 'center', backgroundColor: '#ecfdf5', borderRadius: 17, height: 34, justifyContent: 'center', width: 34 },
   empty: { color: THEME.dim, fontSize: 14, paddingVertical: 24, textAlign: 'center' },
   grid: { flexDirection: 'row', flexWrap: 'wrap', gap: 9, paddingBottom: 6 },
   tile: {
@@ -178,13 +178,16 @@ const styles = StyleSheet.create({
     paddingTop: 11,
     width: '31%',
   },
-  tileSel: { backgroundColor: '#3a1666', borderColor: THEME.gold },
+  // Selected gift: light mint fill + mint border — the dark name
+  // and price stay readable (the old dark-purple fill hid the
+  // dark gift name).
+  tileSel: { backgroundColor: '#d1fae5', borderColor: THEME.violet },
   emoji: { fontSize: 31 },
   // Animated tile preview (video/GIF) — same footprint as the emoji.
   animPreview: { height: 44, width: 64 },
   giftName: { color: THEME.text, fontSize: 13, fontWeight: '700', marginTop: 4 },
   priceRow: { alignItems: 'center', flexDirection: 'row', gap: 4, marginTop: 3 },
-  price: { color: THEME.gold2, fontSize: 12, fontWeight: '900' },
+  price: { color: '#b45309', fontSize: 12, fontWeight: '900' },
   footer: { alignItems: 'center', flexDirection: 'row', justifyContent: 'space-between', marginTop: 12 },
   balance: { alignItems: 'center', flexDirection: 'row', gap: 6 },
   balanceText: { color: THEME.text, fontSize: 15.5, fontWeight: '900' },
