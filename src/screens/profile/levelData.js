@@ -53,7 +53,7 @@ export const LV_ROWS = [
 // `unlock` = the level at which the privilege opens. `icon` is an emoji
 // (the preview used inline SVG; emoji keeps the same meaning in-app).
 export const LV_PRIVS_MALE = [
-  { t: 'Entry Bar', d: 'There will be a striking bar when you enter a room.', icon: '✨', bg: '#efe9fd', fg: '#7c3aed', unlock: 1 },
+  { t: 'Entry Bar', d: 'There will be a striking bar when you enter a room.', icon: '✨', bg: '#d1fae5', fg: '#059669', unlock: 1 },
   { t: 'Portrait Frame', d: 'Show your noble status everywhere.', icon: '👑', bg: '#fde7f1', fg: '#db2777', unlock: 2 },
   { t: 'Privilege Sticker', d: 'Exclusive amazing stickers for high level users!', icon: '😊', bg: '#e0f2fe', fg: '#0284c7', unlock: 3 },
   { t: 'Privilege Gift', d: 'Give your exclusive luxury gifts to the girls!', icon: '🎁', bg: '#fef3c7', fg: '#d97706', unlock: 4 },
@@ -67,7 +67,7 @@ export const LV_PRIVS_FEMALE = [
   { t: 'Entry Bar', d: 'There will be a striking bar when you enter a room.', icon: '✨', bg: '#ffedd5', fg: '#ea580c', unlock: 1 },
   { t: 'Portrait Frame', d: 'Show your noble status everywhere.', icon: '👑', bg: '#ffe4d6', fg: '#c2410c', unlock: 2 },
   { t: 'Privilege Sticker', d: 'Exclusive amazing stickers for high level users!', icon: '😊', bg: '#fef3c7', fg: '#d97706', unlock: 3 },
-  { t: 'Mass Messages Privilege', d: 'Send massive messages with online users to get more phone calls', icon: '💬', bg: '#f1eafd', fg: '#7c3aed', unlock: 4 },
+  { t: 'Mass Messages Privilege', d: 'Send massive messages with online users to get more phone calls', icon: '💬', bg: '#d1fae5', fg: '#059669', unlock: 4 },
   { t: 'Party Room Privilege', d: 'Open the Party room to have real-time video/voice chat with guests', icon: '👥', bg: '#fae8ff', fg: '#a21caf', unlock: 5 },
   { t: 'Privilege Party Room Background', d: 'Let your Party room looks distinguished!', icon: '🖼️', bg: '#dcfce7', fg: '#16a34a', unlock: 6 },
 ];
@@ -133,7 +133,7 @@ export const BADGES_ACTIVITY = [
 
 export const BADGES_ACH = [
   { n: 'Gem Kitty', p: 'Earned', got: true, icon: '🐱', bg: '#fde7f1', fg: '#db2777', d: 'Earned by completing the Gem Kitty gift series.' },
-  { n: 'King of Calls', p: '48 / 100 calls', got: false, icon: '👑', bg: '#f1eafd', fg: '#7c3aed', d: 'Finish 100 video calls in total to unlock the King of Calls Badge. You are at 48 now.' },
+  { n: 'King of Calls', p: '48 / 100 calls', got: false, icon: '👑', bg: '#d1fae5', fg: '#059669', d: 'Finish 100 video calls in total to unlock the King of Calls Badge. You are at 48 now.' },
   { n: 'Gift Collector', p: '17 / 30 gifts', got: false, icon: '🎁', bg: '#dcfce7', fg: '#16a34a', d: 'Collect 30 different kinds of gifts to unlock the Gift Collector Badge. You have 17 kinds now.' },
 ];
 
@@ -155,10 +155,10 @@ export const LANGUAGES = [
 
 // Demo daily tasks (preview TASKS) — real tasks come from the panel later.
 export const TASKS = [
-  { icon: '🔑', bg: '#f1eafd', title: 'Log in every day', sub: "Today's login task", reward: 50 },
+  { icon: '🔑', bg: '#d1fae5', title: 'Log in every day', sub: "Today's login task", reward: 50 },
   { icon: '👁️', bg: '#fdf0d5', title: 'Watch live for 10 minutes', sub: 'Progress: 0 / 10 minutes', reward: 100 },
   { icon: '➕', bg: '#fde7f1', title: 'Follow a host', sub: 'From any live room', reward: 80 },
   { icon: '🎁', bg: '#e0f5fa', title: 'Send a gift', sub: 'Send one to any host', reward: 150 },
   { icon: '👤', bg: '#e2f5ec', title: 'Complete your profile', sub: 'Add a photo, name and language', reward: 200 },
-  { icon: '✉️', bg: '#f1eafd', title: 'Invite a friend', sub: 'You get it when your friend joins the app', reward: 500 },
+  { icon: '✉️', bg: '#d1fae5', title: 'Invite a friend', sub: 'You get it when your friend joins the app', reward: 500 },
 ];
