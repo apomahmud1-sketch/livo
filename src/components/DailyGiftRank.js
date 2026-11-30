@@ -13,6 +13,7 @@ import React from 'react';
 import { Image, Modal, ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import { X } from 'lucide-react-native';
 import { fetchDailyGiftRank } from '../supabase/wallet';
+import { COLORS } from '../config';
 
 // Start of today in Asia/Singapore, as an ISO string (UTC).
 export function sgtDayStartIso() {
@@ -92,7 +93,7 @@ const styles = StyleSheet.create({
   row: { alignItems: 'center', flexDirection: 'row', gap: 10, paddingVertical: 9 },
   medal: { fontSize: 18, textAlign: 'center', width: 30 },
   avatar: { borderRadius: 19, height: 38, width: 38 },
-  avatarFallback: { alignItems: 'center', backgroundColor: '#7c3aed', justifyContent: 'center' },
+  avatarFallback: { alignItems: 'center', backgroundColor: COLORS.purple, justifyContent: 'center' },
   avatarTxt: { color: '#fff', fontSize: 15, fontWeight: '900' },
   main: { flex: 1 },
   name: { color: '#fff', fontSize: 14, fontWeight: '800' },
