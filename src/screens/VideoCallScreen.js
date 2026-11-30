@@ -59,7 +59,7 @@ import LiveVideo, {
   switchAgoraCamera,
 } from '../agora/LiveVideo';
 import { fetchSessionEarnings } from '../supabase/wallet';
-import { blockRoomUser, fetchRoomBlocks, setHostOfflineByHostId, setLiveChatDisabled, unblockRoomUser } from '../supabase/host';
+import { blockRoomUser, fetchRoomBlocks, getMyHostRow, setHostOfflineByHostId, setHostOnline, setLiveChatDisabled, startHostHeartbeat, unblockRoomUser } from '../supabase/host';
 import DailyGiftRank from '../components/DailyGiftRank';
 import VoiceCallScreen from './VoiceCallScreen'; // [F2] audio-only variant
 // [F7] Voice changer — Agora voice presets, see src/utils/voiceChanger.js
@@ -183,6 +183,12 @@ export default function VideoCallScreen({ route, navigation }) {
   const endedRef = useRef(false);
   const endCallRef = useRef(null);
   const finishCallRef = useRef(null);
+  // Mid-call balance check (H2): warn once when the balance drops
+  // below 2 minutes of talk, auto-end once when it cannot cover
+  // the next minute. Refs (not state) so the watcher never
+  // re-fires or re-warns for the same call.
+  const lowBalanceWarnedRef = useRef(false);
+  const balanceEndedRef = useRef(false);
   const stageRef = useRef(asHost || isOutgoingCall ? 'calling' : 'incoming');
   const ringTimerRef = useRef(null);
   const placeAttemptedRef = useRef(false);
@@ -457,6 +463,26 @@ export default function VideoCallScreen({ route, navigation }) {
   useEffect(() => {
     if (asHost && liveJoined && !liveStartIso) setLiveStartIso(new Date().toISOString());
   }, [asHost, liveJoined, liveStartIso]);
+
+  // Host Go Live: mark the host is_online=true ONLY once the Agora
+  // join confirms (liveJoined) — never before, so Home never shows
+  // a LIVE badge for a host whose video is not actually streaming
+  // (H1). Starts the heartbeat so Home keeps them live while
+  // broadcasting. Best-effort: a failed write just means the host
+  // does not appear live yet.
+  useEffect(() => {
+    if (!asHost || !liveJoined || !myId) return undefined;
+    let cancelled = false;
+    (async () => {
+      try {
+        const row = await getMyHostRow(myId);
+        if (cancelled || !row) return;
+        const ok = await setHostOnline(row.id, true);
+        if (!cancelled && ok) startHostHeartbeat(row.id);
+      } catch (e) { /* best effort — the host just won't show live */ }
+    })();
+    return () => { cancelled = true; };
+  }, [asHost, liveJoined, myId]);
 
   // Own VIP level + verified badge for the host chip (the route
   // host object may predate the live.js mapping). Also the chip's
@@ -969,6 +995,33 @@ export default function VideoCallScreen({ route, navigation }) {
   };
   endCallRef.current = endCall;
   finishCallRef.current = finishCall;
+
+  // Mid-call balance check (H2): the caller is charged per minute,
+  // so watch liveCost against their coin balance while talking.
+  // Warn once when the balance drops below 2 minutes of talk, and
+  // auto-end when it cannot cover the next minute — a caller can
+  // never get a free minute. Caller only (not the host answering
+  // as callee, never the host going live). The settle RPC blocks a
+  // double-charge, so a manual End at the same moment is safe.
+  useEffect(() => {
+    const iAmCaller = !isCallee && !asHost;
+    if (!iAmCaller || stage !== 'calling' || !talkStarted) return undefined;
+    const perMinute = Number(rate.coinsPerMinute) || 0;
+    if (perMinute <= 0) return undefined;
+    const remaining = (Number(coins) || 0) - liveCost;
+    if (remaining < perMinute && !balanceEndedRef.current) {
+      balanceEndedRef.current = true;
+      showToast('Your coins ran out — the call has ended');
+      if (finishCallRef.current) finishCallRef.current();
+      navigation.goBack();
+      return undefined;
+    }
+    if (remaining < perMinute * 2 && !lowBalanceWarnedRef.current) {
+      lowBalanceWarnedRef.current = true;
+      showToast(`Low balance — about 1 minute of talk left (${Math.max(0, Math.floor(remaining))} coins)`);
+    }
+    return undefined;
+  }, [stage, talkStarted, liveCost, coins, rate.coinsPerMinute, isCallee, asHost, navigation]);
 
   const toggleMute = () => {
     setMuted(!muted);
