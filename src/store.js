@@ -30,7 +30,6 @@ import {
   skuForDiamondPack,
   skuForVipPack,
 } from './billing/iap';
-import { HOSTS } from './data';
 
 // Money is REAL now (2026-11-22): coins/diamonds live in the
 // signed-in user's profiles row and every earn/spend writes a
@@ -142,10 +141,12 @@ export function AppProvider({ children }) {
     })).catch(() => { /* storage unavailable — in-memory still works */ });
   }, [rewardsLoaded, spinsUsedToday, lastSpinDate, lastCheckinDate, checkinStreak, giftsSent, claimedTasks, vipLevel]);
   // [/F1]
-  // Live host list (starts from the demo HOSTS in data.js). The Host
-  // Dashboard changes a host's online state and call-rate tier here,
-  // so Home re-renders with the change. Supabase replaces this later.
-  const [hosts, setHosts] = useState(HOSTS);
+  // Live host list. Starts EMPTY (L1) — the demo HOSTS fallback
+  // is gone; Home shows an honest empty state until Supabase
+  // returns real rows (standing rule: no demo data). The Host
+  // Dashboard changes a host's online state and call-rate tier
+  // here, so Home re-renders with the change.
+  const [hosts, setHosts] = useState([]);
   // True only once the host list verifiably came from Supabase
   // (fetchLiveHosts returned usable rows). While false the list is
   // still the local demo fallback — Home must never show those as
@@ -355,22 +356,30 @@ export function AppProvider({ children }) {
     const user = await getSignedInUser();
     if (!user || !supabase) return;
     try {
-      const res = await withTimeout(
-        supabase
-          .from('transactions')
-          .select('kind,amount_coins,amount_diamonds')
-          .eq('profile_id', user.id)
-          .limit(1000),
-      );
-      if (!res || res.error || !Array.isArray(res.data)) return;
+      // Paginate (M11): the level points sum over ALL of the user's
+      // transactions, not just the first 1000. Pages of 1000 until
+      // a short page arrives (bounded — a runaway loop is capped
+      // at 20 pages / 20,000 rows).
       let topUp = 0;
       let spend = 0;
-      for (const r of res.data) {
-        const kind = String(r.kind || '');
-        const coins = Math.abs(typeof r.amount_coins === 'number' ? r.amount_coins : 0);
-        const diamonds = Math.abs(typeof r.amount_diamonds === 'number' ? r.amount_diamonds : 0);
-        if (LEVEL_TOPUP_KINDS.includes(kind)) topUp += coins + diamonds;
-        else if (LEVEL_SPEND_KINDS.includes(kind)) spend += coins + diamonds;
+      const PAGE = 1000;
+      for (let page = 0; page < 20; page += 1) {
+        const res = await withTimeout(
+          supabase
+            .from('transactions')
+            .select('kind,amount_coins,amount_diamonds')
+            .eq('profile_id', user.id)
+            .range(page * PAGE, page * PAGE + PAGE - 1),
+        );
+        if (!res || res.error || !Array.isArray(res.data)) return;
+        for (const r of res.data) {
+          const kind = String(r.kind || '');
+          const coins = Math.abs(typeof r.amount_coins === 'number' ? r.amount_coins : 0);
+          const diamonds = Math.abs(typeof r.amount_diamonds === 'number' ? r.amount_diamonds : 0);
+          if (LEVEL_TOPUP_KINDS.includes(kind)) topUp += coins + diamonds;
+          else if (LEVEL_SPEND_KINDS.includes(kind)) spend += coins + diamonds;
+        }
+        if (res.data.length < PAGE) break;
       }
       setLevelPoints(Math.max(topUp, spend));
     } catch (e) { /* keep the previous points */ }
@@ -592,7 +601,10 @@ export function AppProvider({ children }) {
       return true;
     }
     if (parsed.type === 'diamonds') {
-      const amount = diamondsForDiamondPack(parsed.id);
+      // Diamonds + bonus from the DB pack (M18), like coin packs
+      // credit coins + bonus. Falls back to the id when the pack
+      // is not in the catalog yet.
+      const amount = diamondsForDiamondPack(parsed.id, diamondPacks);
       if (!amount) return false;
       const res = await adjustWallet({ diamondsDelta: amount, kind: 'purchase_diamonds', reference });
       if (res.error) {
@@ -825,10 +837,29 @@ export function AppProvider({ children }) {
   // Adds reward coins to the profiles row (+ transactions row) and
   // shows a toast. `source` is shown in the toast, e.g. 'Lucky
   // Spin' or 'Daily Reward'. Returns false with no session.
-  const addRewardCoins = (amount, source) => {
+  // Server-gated (H5): no credit without a successful claim
+  // insert. `gateKind` names the action gate the caller already
+  // inserted (recordSpin → 'spin', recordCheckin → 'checkin',
+  // claimTask → 'task:<id>'). We insert a CREDIT claim
+  // ('<gateKind>:credit', amount) and credit ONLY when that
+  // insert returns 'ok' — the UNIQUE(profile_id, kind,
+  // claim_date) constraint makes the credit atomic, so a second
+  // credit attempt the same day (double-tap, replay, another
+  // device) is refused. A missing gateKind refuses outright
+  // (fail closed) — every credit must name its gate.
+  const addRewardCoins = async (amount, source, gateKind) => {
     if (!amount || amount <= 0) return false;
     if (!signedIn) {
       showToast('Please sign in first.');
+      return false;
+    }
+    if (!gateKind) return false;
+    const user = await getSignedInUser();
+    if (!user || !supabase) return false;
+    const creditKind = `${gateKind}:credit`;
+    const claim = await insertClaim(user.id, creditKind, amount);
+    if (claim !== 'ok') {
+      if (claim === 'claimed') showToast('Already claimed today — come back tomorrow!');
       return false;
     }
     const kind =
@@ -980,8 +1011,9 @@ export function AppProvider({ children }) {
     const result = await insertClaim(user.id, `task:${task.id}`, reward);
     if (result !== 'ok') return false;
     setClaimedTasks((prev) => ({ ...prev, [key]: [...(prev[key] || []), String(task.id)] }));
-    addRewardCoins(reward, 'Daily Task');
-    return true;
+    // The credit itself is server-gated too (H5): addRewardCoins
+    // inserts the 'task:<id>:credit' claim and only credits on 'ok'.
+    return addRewardCoins(reward, 'Daily Task', `task:${task.id}`);
   };
 
   // [Vero] Premium (VIP) purchase with real money: opens the Google
