@@ -9,7 +9,7 @@ import { COLORS } from '../config';
 const CONTENT = {
   terms: {
     title: 'Terms of Service',
-    updated: 'Last updated: 25 November 2026',
+    updated: 'Last updated: 30 November 2026',
     sections: [
       {
         heading: '1. About Livo',
@@ -25,7 +25,7 @@ const CONTENT = {
       },
       {
         heading: '4. Hosts and live calls',
-        body: 'Only approved hosts can go live. Hosts set their own call price from the rates shown in the app. When you call a host, the price shown before the call applies and coins are charged per minute. Be polite on every call: harassment, threats, hate speech, and any sexual content involving minors are strictly forbidden and lead to an immediate permanent ban.',
+        body: 'Only approved hosts can go live. Hosts set their own call price from the rates shown in the app. When you call a host, the price shown before the call applies and coins are charged per minute. Be polite on every call: harassment, threats, hate speech, and any sexual content involving minors are strictly forbidden and lead to an immediate permanent ban. Live calls and live rooms on Livo may be monitored by the platform owner for safety, quality and moderation.',
       },
       {
         heading: '5. Coins, diamonds and gifts',
