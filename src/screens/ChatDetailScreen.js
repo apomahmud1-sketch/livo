@@ -55,7 +55,7 @@ import { useApp } from '../store';
 // [F4] Auto-translation helper + the SIGNED-IN user's profile
 // language (fetchMyProfile, 'English' -> 'en'; falls back to 'en').
 import { resolveTargetLanguage, translateText } from '../utils/translate';
-import { fetchMyProfile } from '../supabase/auth';
+import { fetchMyProfile, signOut } from '../supabase/auth';
 // [Live] Real chat over the messages table (no canned replies).
 import {
   fetchConversation,
@@ -335,7 +335,9 @@ export default function ChatDetailScreen({ navigation, route }) {
     return (
       <View style={[styles.bg, styles.promptWrap]}>
         <Text style={styles.promptText}>Please sign in to chat.</Text>
-        <TouchableOpacity style={styles.promptBtn} onPress={() => navigation.navigate('Login')}>
+        {/* No session: sign out properly so the auth gate shows the
+            Login screen — navigate('Login') is a dead end here. */}
+        <TouchableOpacity style={styles.promptBtn} onPress={() => { signOut().catch(() => {}); }}>
           <Text style={styles.promptBtnText}>Sign in</Text>
         </TouchableOpacity>
       </View>
@@ -460,7 +462,7 @@ export default function ChatDetailScreen({ navigation, route }) {
           </View>
           <Text style={styles.lang}>{profile.lang}</Text>
           <View style={styles.photosRow}>
-            <View style={[styles.photoTile, { backgroundColor: profile.color || '#7c3aed' }]}>
+            <View style={[styles.photoTile, { backgroundColor: profile.color || COLORS.purple }]}>
               <Text style={styles.photoLetter}>{profile.name[0]}</Text>
             </View>
             <View style={[styles.photoTile, { backgroundColor: '#a78bfa' }]}>
@@ -496,7 +498,7 @@ export default function ChatDetailScreen({ navigation, route }) {
             </View>
           ) : (
             <View key={m.id} style={styles.msgRow}>
-              <View style={[styles.miniAva, { backgroundColor: profile.color || '#7c3aed' }]}>
+              <View style={[styles.miniAva, { backgroundColor: profile.color || COLORS.purple }]}>
                 <Text style={styles.miniAvaText}>{profile.name[0]}</Text>
               </View>
               <View>
