@@ -275,14 +275,15 @@ export function appPageTitle(appPages, pageId, fallback) {
 }
 
 // Resolve which side of the app a user sees from the panel's
-// gender_views: 'host' or 'caller'. An unknown/missing gender fails
-// open to 'host' (current behaviour) — never guessed, never hidden.
+// gender_views: 'host' or 'caller'. An unknown/missing gender
+// fails CLOSED to 'caller' (no Live tab, no Go Live) until the
+// gender is known — never guessed, never shown by default.
 export function genderViewFor(config, gender) {
   const g = String(gender || '').trim().toLowerCase();
   const views = (config && config.gender_views) || {};
   if (g === 'female') return views.female === 'caller' ? 'caller' : 'host';
   if (g === 'male') return views.male === 'host' ? 'host' : 'caller';
-  return 'host';
+  return 'caller';
 }
 
 // Full THEME-shaped object (same keys as config.js THEME) driven by
@@ -300,12 +301,16 @@ export function themeFromConfig(config) {
     ...THEME,
     purple: primary,
     violet: primary,
-    violetDark: primary,
+    // violetDark is a DARKER shade of the primary (not the primary
+    // itself — gradients were flat when it equalled primary).
+    violetDark: shadeColor(primary, -20),
     gold,
     gold2: gold,
     page: background,
     deep: background,
-    panel: background,
+    // Panels / cards use the CARD colour (white), not the page
+    // background — otherwise cards blend into the page and look flat.
+    panel: card,
     panel2: card,
     sheet: card,
   };
