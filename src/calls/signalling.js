@@ -159,8 +159,12 @@ export async function placeCall({ host, callType = 'video', ratePerMinute }) {
         channel: buildChannelName(host.id),
         rate_per_minute: perMinute,
         status: 'ringing',
+        // (M1) Store the call kind at creation so the callee reads
+        // it back instead of deriving voice/video from a rate
+        // comparison (which breaks if the rates ever change).
+        kind: callType === 'voice' ? 'voice' : 'video',
       })
-      .select('id,caller_id,host_id,channel,status')
+      .select('id,caller_id,host_id,channel,status,kind')
       .single();
     if (error || !data) return null;
     return data;
@@ -363,6 +367,9 @@ export function useIncomingCallListener(navigationRef) {
           if (!call || call.status !== 'ringing') return;
           if (call.caller_id === myId) return; // my own outgoing call
           const caller = await fetchCallerProfile(call.caller_id);
+          // (M6) The listener may have been cleaned up while this
+          // handler was awaiting — never navigate after stop.
+          if (stopped) return;
           // The host object for VideoCallScreen: resolve the hosts
           // row so the channel name and rate tier match the caller.
           let host = null;
@@ -400,15 +407,20 @@ export function useIncomingCallListener(navigationRef) {
               gender: 'female',
             };
           }
-          // No call_type column exists: a voice invite bills at
-          // half the host's video tier rate.
-          const isVoice =
-            Number(call.rate_per_minute) === getVoiceCallRate(rateTier).coinsPerMinute;
+          // (M1) Read the kind stored at call creation. Rows made
+          // before this fix have no kind, so fall back to the old
+          // rate comparison for those legacy rows only.
+          const isVoice = call.kind
+            ? String(call.kind).toLowerCase() === 'voice'
+            : Number(call.rate_per_minute) === getVoiceCallRate(rateTier).coinsPerMinute;
           // Host is already live in the room: do NOT push a second
           // VideoCall screen — the live room handles this invite
           // itself (incoming overlay → Accept flips to the 1v1
           // call). See setLiveRoomActive above.
           if (host && isLiveRoomActive(host.id)) return;
+          // (M6) Re-check after the async host lookup: the listener
+          // may have been cleaned up while we were awaiting.
+          if (stopped) return;
           const nav = navigationRef && navigationRef.current;
           if (nav && nav.navigate) {
             nav.navigate('VideoCall', {
