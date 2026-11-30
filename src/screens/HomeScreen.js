@@ -396,7 +396,7 @@ const makeStyles = (t) => StyleSheet.create({
   // Rewards banner (App Builder `home:rewards`) — gold, like the panel preview.
   rewardsBanner: { backgroundColor: t.gold, borderRadius: 12, marginHorizontal: 14, marginTop: 10, paddingHorizontal: 14, paddingVertical: 10 },
   rewardsBannerTxt: { color: '#3b2a00', fontSize: 13, fontWeight: '800' },
-  heroTitle: { color: '#ffe259', fontSize: 20, fontWeight: '900', textShadowColor: 'rgba(0,0,0,0.35)', textShadowOffset: { width: 0, height: 2 }, textShadowRadius: 10 },
+  heroTitle: { color: '#fff', fontSize: 20, fontWeight: '900', textShadowColor: 'rgba(0,0,0,0.35)', textShadowOffset: { width: 0, height: 2 }, textShadowRadius: 10 },
   heroSub: { color: '#fff', fontSize: 13.5, fontWeight: '700', marginTop: 4 },
   startMatchBtn: { alignSelf: 'flex-start', borderRadius: 999, marginTop: 12, minHeight: 40, paddingHorizontal: 17, paddingVertical: 9 },
   startMatchTxt: { color: '#fff', fontSize: 14.5, fontWeight: '900' },
