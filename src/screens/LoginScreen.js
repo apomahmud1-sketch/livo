@@ -87,12 +87,15 @@ function paletteFor(style, primary) {
     default:
       return {
         bg: 'video',
-        overlay: ['rgba(30,27,75,0.55)', 'rgba(124,58,237,0.25)', 'rgba(236,72,153,0.55)'],
-        title: '#ffffff', subtitle: '#ffffff', tagline: 'rgba(255,255,255,0.85)', rule: '#ec4899',
+        // Mint overlay over the video (was purple/pink) — the
+        // login now matches the mint-white app theme; the gold
+        // button and the video itself are unchanged.
+        overlay: ['rgba(6,95,70,0.55)', 'rgba(16,185,129,0.25)', 'rgba(5,150,105,0.55)'],
+        title: '#ffffff', subtitle: '#ffffff', tagline: 'rgba(255,255,255,0.85)', rule: '#10b981',
         btnBg: '#fff6cf', btnText: '#1e293b',
         agree: '#f3f4f6', link: '#ffffff', footnote: 'rgba(255,255,255,0.65)',
         terms: 'rgba(255,255,255,0.75)', termsDot: 'rgba(255,255,255,0.7)',
-        checkBorder: '#ffffff', checkOn: '#ec4899', checkMark: '#ffffff',
+        checkBorder: '#ffffff', checkOn: '#10b981', checkMark: '#ffffff',
         cardBg: null,
       };
   }
