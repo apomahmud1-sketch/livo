@@ -38,6 +38,7 @@ import { useFocusEffect } from '@react-navigation/native';
 import { ChevronLeft, Headphones, Send, Video } from 'lucide-react-native';
 import { COLORS } from '../config';
 import { useApp } from '../store';
+import { signOut } from '../supabase/auth';
 // [Live] Real conversations + real first message.
 import {
   fetchCallHistory,
@@ -93,7 +94,7 @@ function profileForConversation(conv) {
     lang: conv.lang || 'English',
     firstMsg: conv.lastBody,
     unread: conv.unread || 0,
-    color: '#7c3aed',
+    color: COLORS.purple,
     avatarUrl: conv.avatarUrl,
   };
 }
@@ -110,7 +111,7 @@ function profileForHost(host, firstMsg) {
     lang: host.lang || 'English',
     firstMsg: firstMsg || 'Hi!',
     unread: 0,
-    color: host.color || '#7c3aed',
+    color: host.color || COLORS.purple,
   };
 }
 
@@ -208,7 +209,10 @@ export default function MessagesScreen({ navigation }) {
     if (sendingHi) return;
     if (!meId) {
       showToast('Please sign in to say hi');
-      navigation.navigate('Login');
+      // No session: sign out properly so the auth gate shows the
+      // Login screen — navigate('Login') is a dead end here
+      // ('Login' does not exist in the signed-in navigator).
+      signOut().catch(() => {});
       return;
     }
     setSendingHi(true);
@@ -242,7 +246,7 @@ export default function MessagesScreen({ navigation }) {
 
   const renderChatRow = ({ item }) => (
     <TouchableOpacity style={styles.row} onPress={() => openChat(profileForConversation(item))}>
-      <Avatar name={item.name} color="#7c3aed" photo={item.avatarUrl ? { uri: item.avatarUrl } : null} />
+      <Avatar name={item.name} color={COLORS.purple} photo={item.avatarUrl ? { uri: item.avatarUrl } : null} />
       <View style={styles.msgBody}>
         <Text style={styles.name}>{item.name}</Text>
         <Text style={styles.text} numberOfLines={1}>{item.lastBody}</Text>
@@ -283,7 +287,7 @@ export default function MessagesScreen({ navigation }) {
       onPress={() => sendSayHi(item)}
     >
       <View>
-        <Avatar name={item.name} color={item.color || '#7c3aed'} photo={item.photo} />
+        <Avatar name={item.name} color={item.color || COLORS.purple} photo={item.photo} />
         <View style={styles.onlineDot} />
       </View>
       <View style={styles.msgBody}>
@@ -391,7 +395,7 @@ export default function MessagesScreen({ navigation }) {
                 onPress={() => navigation.navigate('VideoCall', { host: h })}
               >
                 <View>
-                  <Avatar name={h.name} color={h.color || '#7c3aed'} size={44} photo={h.photo} />
+                  <Avatar name={h.name} color={h.color || COLORS.purple} size={44} photo={h.photo} />
                   <View style={styles.onlineDot} />
                 </View>
                 <Text style={styles.onlineName} numberOfLines={1}>{h.name}</Text>
@@ -425,7 +429,7 @@ export default function MessagesScreen({ navigation }) {
             ) : !authChecked ? null : !meId ? (
               <View style={styles.emptyWrap}>
                 <Text style={styles.emptyText}>Please sign in to see your chats.</Text>
-                <TouchableOpacity style={styles.loginBtn} onPress={() => navigation.navigate('Login')}>
+                <TouchableOpacity style={styles.loginBtn} onPress={() => { signOut().catch(() => {}); }}>
                   <Text style={styles.loginBtnText}>Sign in</Text>
                 </TouchableOpacity>
               </View>
@@ -486,7 +490,7 @@ export default function MessagesScreen({ navigation }) {
           removeClippedSubviews maxToRenderPerBatch={10} windowSize={8} initialNumToRender={10} updateCellsBatchingPeriod={50} getItemLayout={msgLayout}
           renderItem={({ item }) => (
             <TouchableOpacity style={styles.row} onPress={() => openChat(profileForHost(item, 'Hi!'))}>
-              <Avatar name={item.name} color={item.color || '#7c3aed'} photo={item.photo} />
+              <Avatar name={item.name} color={item.color || COLORS.purple} photo={item.photo} />
               <View style={styles.msgBody}>
                 <Text style={styles.name}>{item.name}</Text>
                 <Text style={styles.text} numberOfLines={1}>ID: {item.userId || '—'} · {item.lang}</Text>
