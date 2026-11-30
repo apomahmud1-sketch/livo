@@ -267,13 +267,21 @@ const PROFILE_COLUMNS =
 export async function checkAccess(user, deviceId) {
   if (!supabase || !user) return { status: 'unknown' };
   try {
-    const res = await withTimeout(
-      supabase
-        .from('profiles')
-        .select('id,is_banned,deleted_at')
-        .eq('id', user.id)
-        .maybeSingle(),
-    );
+    // Profile lookup, retried once on a transient failure (M14):
+    // a network blip must not fail the whole access check open.
+    // A missing row (new user, not yet created) is NOT an error —
+    // it returns 'unknown' without a retry.
+    let res = null;
+    for (let attempt = 0; attempt < 2; attempt += 1) {
+      res = await withTimeout(
+        supabase
+          .from('profiles')
+          .select('id,is_banned,deleted_at')
+          .eq('id', user.id)
+          .maybeSingle(),
+      );
+      if (res && !res.error) break;
+    }
     if (!res) return { status: 'unknown' };
     if (res.error) {
       // eslint-disable-next-line no-console
