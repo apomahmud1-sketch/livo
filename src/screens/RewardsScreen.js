@@ -153,7 +153,7 @@ export default function RewardsScreen({ navigation }) {
       rotationDeg.current = to % 360;
       rotation.setValue(rotationDeg.current); // same angle, keeps numbers small
       setSpinning(false);
-      addRewardCoins(prize.coins, 'Lucky Spin');
+      addRewardCoins(prize.coins, 'Lucky Spin', 'spin');
       setLastWin(prize);
     });
   };
@@ -177,7 +177,7 @@ export default function RewardsScreen({ navigation }) {
       showToast('Could not claim — try again.');
       return;
     }
-    addRewardCoins(nextCheckinReward, 'Daily Reward');
+    addRewardCoins(nextCheckinReward, 'Daily Reward', 'checkin');
   };
 
   const wheelSpin = rotation.interpolate({
