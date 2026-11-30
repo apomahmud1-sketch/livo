@@ -361,7 +361,7 @@ const styles = StyleSheet.create({
   wheels: { flexDirection: 'row', height: ITEM_H * 3, marginTop: 8 },
   wheelCol: { flex: 1 },
   wheelItem: { alignItems: 'center', height: ITEM_H, justifyContent: 'center' },
-  wheelItemOn: { backgroundColor: 'rgba(123,47,247,0.18)', borderRadius: 8 },
+  wheelItemOn: { backgroundColor: 'rgba(16,185,129,0.15)', borderRadius: 8 },
   wheelTxt: { color: T.dim, fontSize: 18 },
   wheelTxtOn: { color: T.text, fontWeight: '700' },
   dateHint: { color: T.dim, fontSize: 13, marginTop: 12, textAlign: 'center' },
