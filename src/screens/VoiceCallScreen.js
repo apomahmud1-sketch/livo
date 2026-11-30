@@ -74,7 +74,7 @@ export default function VoiceCallScreen({ route, navigation, callId: callIdProp,
   // (outgoing calls — placed on entry) and route.params.callId
   // (the real invite row when answering). Null = local-only call.
   const callId = callIdProp || routeCallId || null;
-  const { chargeVoiceCall, sendGift, showToast, getLiveVoiceCallRate, gifts } = useApp();
+  const { chargeVoiceCall, coins, sendGift, showToast, getLiveVoiceCallRate, gifts } = useApp();
   // [Live] Voice rate from the store (live Supabase tiers when the
   // setup SQL is pasted, config.js demo tiers otherwise).
   const voiceRate = getLiveVoiceCallRate(host ? host.rateTier : 'tier2');
@@ -96,6 +96,13 @@ export default function VoiceCallScreen({ route, navigation, callId: callIdProp,
   // is already leaving and the triggering path already toasted.
   const endCallRef = useRef(null);
   const finishCallRef = useRef(null);
+  // Mid-call balance check (H2): warn once when the balance drops
+  // below 2 minutes of talk, auto-end once when it cannot cover
+  // the next minute. finishCall itself is idempotent (endedRef),
+  // but balanceEndedRef keeps the toast + navigation from firing
+  // twice.
+  const lowBalanceWarnedRef = useRef(false);
+  const balanceEndedRef = useRef(false);
   // [F7] Voice changer state (same as video calls).
   const [voicePreset, setVoicePreset] = useState('normal');
   const [voicePanelOpen, setVoicePanelOpen] = useState(false);
@@ -262,6 +269,33 @@ export default function VoiceCallScreen({ route, navigation, callId: callIdProp,
   };
   endCallRef.current = endCall;
   finishCallRef.current = finishCall;
+
+  // Mid-call balance check (H2): the caller is charged per minute,
+  // so watch liveCost against their coin balance while talking.
+  // Warn once when the balance drops below 2 minutes of talk, and
+  // auto-end when it cannot cover the next minute — a caller can
+  // never get a free minute. Caller only (not the host answering
+  // as callee, never the host going live). talkStarted is the prop
+  // from VideoCallScreen (the moment the call was answered).
+  useEffect(() => {
+    const iAmCaller = !isCallee && !asHost;
+    if (!iAmCaller || !talkStarted) return undefined;
+    const perMinute = Number(voiceRate.coinsPerMinute) || 0;
+    if (perMinute <= 0) return undefined;
+    const remaining = (Number(coins) || 0) - liveCost;
+    if (remaining < perMinute && !balanceEndedRef.current) {
+      balanceEndedRef.current = true;
+      showToast('Your coins ran out — the call has ended');
+      if (finishCallRef.current) finishCallRef.current();
+      navigation.goBack();
+      return undefined;
+    }
+    if (remaining < perMinute * 2 && !lowBalanceWarnedRef.current) {
+      lowBalanceWarnedRef.current = true;
+      showToast(`Low balance — about 1 minute of talk left (${Math.max(0, Math.floor(remaining))} coins)`);
+    }
+    return undefined;
+  }, [talkStarted, liveCost, coins, voiceRate.coinsPerMinute, isCallee, asHost, navigation]);
 
   const toggleMute = () => {
     setMuted(!muted);
