@@ -1,5 +1,5 @@
 import React, { useEffect, useRef } from 'react';
-import { ActivityIndicator, BackHandler, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import { ActivityIndicator, AppState, BackHandler, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import { NavigationContainer, createNavigationContainerRef } from '@react-navigation/native';
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
 import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
@@ -293,6 +293,29 @@ function Root() {
     accessCheckedFor.current = user.id;
     return true;
   }, [runAccessChecks]);
+
+  // (M14) Foreground re-check: checkAccess fails OPEN on a
+  // transient error (a banned user whose lookup failed gets let
+  // in). Re-run the access check every time the app returns to
+  // the foreground — a ban the sign-in check missed (network
+  // blip) is caught as soon as the app is foregrounded again.
+  // An 'unknown' result (still failing) leaves the user in —
+  // a persistent network failure must not lock anyone out.
+  useEffect(() => {
+    const sub = AppState.addEventListener('change', (next) => {
+      if (next !== 'active') return;
+      const user = session && session.user;
+      if (!user) return;
+      runAccessChecks(user).then((access) => {
+        if (access.status === 'banned' || access.status === 'deleted') {
+          accessCheckedFor.current = null;
+          setBlocked({ kind: access.status });
+          signOut().catch(() => {});
+        }
+      }).catch(() => {});
+    });
+    return () => sub.remove();
+  }, [session, runAccessChecks]);
 
   // First-time signup check: a profile with no country or no
   // gender (null/empty) must go through the signup flow before
