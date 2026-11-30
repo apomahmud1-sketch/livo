@@ -13,6 +13,7 @@ import { supabase } from './src/supabase/client';
 import { withTimeout } from './src/supabase/timeout';
 import { checkAccess, ensureProfile, fetchMyProfile, signOut } from './src/supabase/auth';
 import { getOrCreateDeviceId, registerDevice } from './src/supabase/device';
+import { stopHostHeartbeat } from './src/supabase/host';
 import { requestNotificationPermission } from './src/permissions';
 import { useIncomingCallListener } from './src/calls/signalling';
 import LoginScreen from './src/screens/LoginScreen';
@@ -86,11 +87,12 @@ function MainTabs() {
   // Gender-based view (panel app_config → gender_views): the Live
   // (Host Dashboard) tab only shows when this user's view is
   // 'host'. The profile comes from the gate's signup check in Root
-  // (AuthContext) — no extra fetch. Fail open: no live config, no
-  // profile, or an unknown gender keeps the tab (current behaviour).
+  // (AuthContext) — no extra fetch. Fail CLOSED: no live config,
+  // no profile, or an unknown gender hides the tab until the
+  // config loads and the gender is known.
   const { profile } = React.useContext(AuthContext);
-  const showLiveTab = !appCfg.configLive
-    || genderViewFor(appCfg, profile && profile.gender) === 'host';
+  const showLiveTab = appCfg.configLive
+    && genderViewFor(appCfg, profile && profile.gender) === 'host';
   return (
     <Tab.Navigator
       screenOptions={{
@@ -353,6 +355,10 @@ function Root() {
         setNeedsSignup(false);
         setSignupProfile(null);
         setSession(null);
+        // The host heartbeat must stop on sign-out (and mark the
+        // host offline) — otherwise the host keeps showing LIVE on
+        // Home after signing out.
+        stopHostHeartbeat(true);
         return;
       }
       if ((event === 'SIGNED_IN' || event === 'INITIAL_SESSION') && newSession && newSession.user) {
@@ -414,7 +420,7 @@ function Root() {
   if (session === undefined) {
     return (
       <View style={styles.loading}>
-        <ActivityIndicator size="large" color="#fff" />
+        <ActivityIndicator size="large" color={THEME.violetDark} />
       </View>
     );
   }
@@ -519,13 +525,14 @@ export default function App() {
 
 const styles = StyleSheet.create({
   // Auth gate loading screen (while the saved session is restored).
-  loading: { alignItems: 'center', backgroundColor: '#7c3aed', flex: 1, justifyContent: 'center' },
+  // Mint theme: the spinner is dark on the mint page.
+  loading: { alignItems: 'center', backgroundColor: THEME.page, flex: 1, justifyContent: 'center' },
   // Access-blocked screen (ban / deleted account).
-  blocked: { alignItems: 'center', backgroundColor: '#7c3aed', flex: 1, justifyContent: 'center', paddingHorizontal: 32 },
-  blockedTitle: { color: '#fff', fontSize: 22, fontWeight: 'bold', marginBottom: 12, textAlign: 'center' },
-  blockedText: { color: '#ede9fe', fontSize: 15, lineHeight: 22, textAlign: 'center' },
-  blockedBtn: { backgroundColor: '#fff', borderRadius: 24, marginTop: 28, paddingHorizontal: 24, paddingVertical: 12 },
-  blockedBtnTxt: { color: '#7c3aed', fontSize: 15, fontWeight: 'bold' },
+  blocked: { alignItems: 'center', backgroundColor: THEME.page, flex: 1, justifyContent: 'center', paddingHorizontal: 32 },
+  blockedTitle: { color: THEME.text, fontSize: 22, fontWeight: 'bold', marginBottom: 12, textAlign: 'center' },
+  blockedText: { color: THEME.dim, fontSize: 15, lineHeight: 22, textAlign: 'center' },
+  blockedBtn: { backgroundColor: THEME.violet, borderRadius: 24, marginTop: 28, paddingHorizontal: 24, paddingVertical: 12 },
+  blockedBtnTxt: { color: '#fff', fontSize: 15, fontWeight: 'bold' },
   // Bottom nav — [New UI] dark purple bar, 70px total (8 + 50 + 12).
   tabBar: {
     backgroundColor: '#100320',
@@ -545,17 +552,17 @@ const styles = StyleSheet.create({
   },
   tabLabel: { color: THEME.tabInactive, fontSize: 9, fontWeight: '500' },
   tabLabelActive: { color: THEME.tabActive, fontWeight: '700' },
-  // Centre "Live" button — raised purple gradient circle.
+  // Centre "Live" button — raised mint gradient circle.
   liveBtn: {
     alignItems: 'center',
-    borderColor: '#100320',
+    borderColor: THEME.page,
     borderRadius: 25,
     borderWidth: 3,
     elevation: 6,
     height: 49,
     justifyContent: 'center',
     marginTop: -19,
-    shadowColor: '#7b2ff7',
+    shadowColor: THEME.violetDark,
     shadowOffset: { width: 0, height: 5 },
     shadowOpacity: 0.27,
     shadowRadius: 12,
