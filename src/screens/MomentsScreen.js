@@ -36,6 +36,7 @@ import { supabase } from '../supabase/client';
 // captions/likes: the feed reads the table, newest first.
 import { deleteMoment, fetchMoments, likeMoment, uploadMoment } from '../supabase/moments';
 import { getCurrentUserId } from '../supabase/chat';
+import { signOut } from '../supabase/auth';
 
 const { width: SCREEN_W } = Dimensions.get('window');
 const CARD_W = SCREEN_W - 32;
@@ -601,7 +602,9 @@ export default function MomentsScreen({ navigation }) {
           onPress={() => {
             if (!meId) {
               showToast('Please sign in to post a moment');
-              navigation.navigate('Login');
+              // No session: sign out properly so the auth gate shows
+              // the Login screen — navigate('Login') is a dead end.
+              signOut().catch(() => {});
               return;
             }
             setSheetVisible(true);
