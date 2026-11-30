@@ -36,7 +36,8 @@ import { useApp } from '../store';
 import { supabase } from '../supabase/client';
 import { getMyHostRow, isRoomBlocked, startHostHeartbeat } from '../supabase/host';
 import { fetchMyProfile, getSessionUser } from '../supabase/auth';
-import { joinLiveRoom, leaveLiveRoom, subscribeRoomPresence, subscribeRoomViewers } from '../supabase/presence';
+import { joinLiveRoomWithPresence, leaveLiveRoom } from '../supabase/presence';
+import { logCaught } from '../utils/logError';
 import { fetchRoomMessages, sendRoomMessage, subscribeRoomMessages } from '../supabase/room_messages';
 // Multi-guest (co-anchor): a viewer asks to join the live; the host
 // agrees in the Multi-guest Management panel and the guest switches
@@ -227,7 +228,7 @@ export default function LiveRoomScreen({ route, navigation }) {
 
   // Room state refresh: the host's live start, chat on/off, VIP and
   // verified badge can change mid-room — poll the hosts + profiles
-  // rows every 10s. A failed poll keeps the last known state.
+  // rows every 30s (M12: the old 10s poll re-read both rows far more often than the room state changes). A failed poll keeps the last known state.
   useEffect(() => {
     if (!host) return undefined;
     let cancelled = false;
@@ -249,7 +250,7 @@ export default function LiveRoomScreen({ route, navigation }) {
       } catch (e) { /* keep last known state */ }
     };
     refresh();
-    const t = setInterval(refresh, 10000);
+    const t = setInterval(refresh, 30000);
     return () => { cancelled = true; clearInterval(t); };
   }, [host]);
 
@@ -282,7 +283,12 @@ export default function LiveRoomScreen({ route, navigation }) {
   }, [viewerList, myId]);
 
   // Presence: join this room as a viewer (counts me), watch the
-  // viewer count + viewer list. Everything leaves on unmount.
+  // viewer count + viewer list. ONE channel (M5): the joined
+  // channel reports both — the old pattern opened three channels
+  // with the same name (join + count + list). The host is excluded
+  // from the count/list (their own app joins the same channel
+  // while live, so they are not a viewer). Everything leaves on
+  // unmount.
   useEffect(() => {
     if (!host) return undefined;
     let cancelled = false;
@@ -300,18 +306,21 @@ export default function LiveRoomScreen({ route, navigation }) {
         // Anonymous viewer — presence still counts the join.
       }
       if (cancelled) return;
-      roomChannelRef.current = joinLiveRoom(host.id, viewer);
+      roomChannelRef.current = joinLiveRoomWithPresence(host.id, viewer, (entries) => {
+        // Exclude the host (their app joins the same channel while
+        // live) — viewers are everyone else (M5).
+        const hostId = host.profileId || '';
+        const viewers = entries.filter((e) => String(e.userId) !== String(hostId));
+        setViewerList(viewers);
+        setViewerCount(viewers.length);
+      });
     })();
-    const unsubCount = subscribeRoomViewers(host.id, (count) => setViewerCount(count));
-    const unsubList = subscribeRoomPresence(host.id, (entries) => setViewerList(entries));
     return () => {
       cancelled = true;
       if (roomChannelRef.current) {
         leaveLiveRoom(roomChannelRef.current);
         roomChannelRef.current = null;
       }
-      if (unsubCount) unsubCount();
-      if (unsubList) unsubList();
     };
   }, [host]);
 
@@ -416,7 +425,7 @@ export default function LiveRoomScreen({ route, navigation }) {
   // subscription below then flips this viewer back to audience).
   const endCoGuest = async () => {
     if (guestRequestId) {
-      endGuestRequest(guestRequestId).catch(() => {});
+      endGuestRequest(guestRequestId).catch((e) => logCaught('endGuestRequest', e));
     }
     setIsCoGuest(false);
     setGuestStatus('none');
@@ -453,7 +462,7 @@ export default function LiveRoomScreen({ route, navigation }) {
   useEffect(() => () => {
     const cur = coGuestRef.current;
     if (cur.isCoGuest && cur.guestRequestId) {
-      endGuestRequest(cur.guestRequestId).catch(() => {});
+      endGuestRequest(cur.guestRequestId).catch((e) => logCaught('endGuestRequest', e));
     }
   }, []);
 
@@ -609,7 +618,7 @@ export default function LiveRoomScreen({ route, navigation }) {
               <Text style={styles.chatText}>No messages yet — say hi! 👋</Text>
             </View>
           ) : (
-            messages.slice(-5).map((m) => (
+            messages.slice(-30).map((m) => (
               <View key={String(m.id)} style={styles.chatRow}>
                 <View style={[styles.chatAvatar, { backgroundColor: avatarColorFor(m.senderId || m.senderName) }]}>
                   <Text style={styles.chatAvatarTxt}>{(m.senderName || '?')[0].toUpperCase()}</Text>
