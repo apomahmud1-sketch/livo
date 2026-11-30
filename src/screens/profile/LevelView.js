@@ -9,6 +9,7 @@
 import React from 'react';
 import { ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import { useApp } from '../../store';
+import { COLORS } from '../../config';
 import {
   LEVEL_NOTE_LOW_BALANCE, LEVEL_RULE_FEMALE, LEVEL_RULE_MALE, LV_PRIVS_FEMALE,
   LV_PRIVS_MALE, LV_ROWS,
@@ -187,7 +188,7 @@ const styles = StyleSheet.create({
   tdLv: { fontSize: 14, fontWeight: 'bold' },
   tdVal: { fontSize: 14 },
   th: { fontSize: 13, fontWeight: 'bold' },
-  topUpBtn: { backgroundColor: '#7c3aed', borderRadius: 12, marginHorizontal: 16, marginTop: 16, paddingVertical: 14 },
+  topUpBtn: { backgroundColor: COLORS.purple, borderRadius: 12, marginHorizontal: 16, marginTop: 16, paddingVertical: 14 },
   topUpTxt: { color: '#fff', fontSize: 16, fontWeight: 'bold', textAlign: 'center' },
   wrap: { paddingBottom: 24 },
 });
