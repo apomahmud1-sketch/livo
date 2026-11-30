@@ -16,6 +16,7 @@ import React from 'react';
 import { Modal, ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import { useApp } from '../../store';
 import { BADGES_ACTIVITY, BADGES_ACH, VIP_IDENT, VIP_PRIV, VIP_TIERS } from './levelData';
+import { COLORS } from '../../config';
 
 // store vipLevel is a pack id such as 'vip1' — the matching tier
 // index is 0-based (vip1 → VIP_TIERS[0]).
@@ -266,7 +267,7 @@ const styles = StyleSheet.create({
   tabs: { marginLeft: 16, marginTop: 12 },
   tierName: { color: '#f5d76e', fontSize: 22, fontWeight: 'bold', marginTop: 10 },
   tierSub: { color: '#9ca3af', fontSize: 14, marginTop: 2 },
-  userAva: { alignItems: 'center', backgroundColor: '#7c3aed', borderRadius: 24, height: 48, justifyContent: 'center', width: 48 },
+  userAva: { alignItems: 'center', backgroundColor: COLORS.purple, borderRadius: 24, height: 48, justifyContent: 'center', width: 48 },
   userAvaTxt: { color: '#fff', fontSize: 22, fontWeight: 'bold' },
   userCard: { alignItems: 'center', backgroundColor: '#1c1c22', borderRadius: 14, flexDirection: 'row', gap: 10, marginHorizontal: 16, marginTop: 14, padding: 12 },
   userId: { color: '#9ca3af', fontSize: 12, marginTop: 2 },
