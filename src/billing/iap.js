@@ -53,8 +53,6 @@ export function skuForDiamondPack(packId) {
 }
 
 // Reverse: Play SKU -> { type: 'coins' | 'vip' | 'diamonds', id }.
-// Diamond amounts come from the pack id itself (d4000 -> 4000), so
-// the store never needs the WalletScreen pack list to credit.
 export function parseSku(sku) {
   if (typeof sku !== 'string') return null;
   const m = sku.match(/^livo\.(coins|vip|diamonds)\.(.+)$/);
@@ -62,7 +60,20 @@ export function parseSku(sku) {
   return { type: m[1], id: m[2] };
 }
 
-export function diamondsForDiamondPack(packId) {
+// Diamonds + bonus for a diamond pack, from the DB pack — like
+// coin packs credit coins + bonus (M18). `packs` is the live
+// diamondPacks list [{ id, diamonds, bonus }]. Falls back to
+// parsing the id (d4000 -> 4000, no bonus) when the pack is not
+// in the list (e.g. the catalog has not loaded yet).
+export function diamondsForDiamondPack(packId, packs) {
+  if (Array.isArray(packs)) {
+    const pack = packs.find((p) => p && String(p.id) === String(packId));
+    if (pack) {
+      const base = Number(pack.diamonds) || 0;
+      const bonus = Number(pack.bonus) || 0;
+      if (base > 0) return base + bonus;
+    }
+  }
   const n = parseInt(String(packId).replace(/^d/i, ''), 10);
   return Number.isFinite(n) && n > 0 ? n : 0;
 }
@@ -154,8 +165,15 @@ export async function initIap(skus) {
       id: p.productId,
     }));
     const foundIds = new Set(normalised.map((p) => p.id));
+    // (M18) Drop delisted SKUs: a product that is no longer in
+    // the current catalog (wanted) is removed from the cached
+    // list, so a pack removed from the panel can never be bought
+    // again. (initIap is always called with the full catalog,
+    // and the empty-wanted early return above preserves the
+    // cache before the catalog loads.)
+    const wantedSet = new Set(wanted);
     foundProducts = [
-      ...foundProducts.filter((p) => !foundIds.has(p.id)),
+      ...foundProducts.filter((p) => !foundIds.has(p.id) && wantedSet.has(p.id)),
       ...normalised,
     ];
     return {
