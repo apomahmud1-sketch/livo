@@ -12,7 +12,6 @@
 // ─────────────────────────────────────────────────────────────────
 import { supabase } from './client';
 import { withTimeout } from './timeout';
-import { HOSTS } from '../data';
 import { CALL_RATES, COIN_PACKS, GIFTS, VIP_PACKS } from '../config';
 
 // Live reads use the shared timeout guard (src/supabase/timeout.js,
@@ -167,11 +166,11 @@ export async function fetchLiveCatalog() {
 // The hosts table holds approval + rate tier; display data lives in
 // profiles (username, country, language, gender, avatar_url). We
 // join them in JS (two guarded selects) instead of relying on
-// PostgREST embed syntax. Rows are merged onto the demo hosts by
-// host_id so photos / colours / levels / online presence survive;
-// genuinely new panel hosts get sensible synthesized values.
-// Returns the mapped host array, or null when nothing usable exists
-// (demo HOSTS stay).
+// PostgREST embed syntax. Every field below comes from live rows
+// only — no demo-host merge: a host with no profile data gets an
+// honest fallback (name from the host id, globe flag, unknown
+// gender), never a demo host's photo / name / gender. Returns the
+// mapped host array, or null when nothing usable exists.
 
 const FLAG_FOR_COUNTRY = {
   BGD: '🇧🇩',
@@ -228,34 +227,31 @@ export async function fetchLiveHosts() {
     }
   }
 
-  const demoById = new Map(HOSTS.map((h) => [String(h.id), h]));
   const mapped = listable.map((row, i) => {
-    const demo = demoById.get(String(row.host_id));
     const prof = profilesById.get(row.profile_id) || {};
-    const country = String(prof.country || (demo && demo.country) || 'BGD').toUpperCase();
+    const country = String(prof.country || '').toUpperCase() || null;
     // Real presence (heartbeat): online only when the host's app
     // says is_online AND its last_seen is fresh — a killed app
     // stops heartbeating, so a stale flag ages out on its own.
-    // Without the presence columns, demo presence is kept.
+    // Without the presence columns, the host is NOT shown as live
+    // (it cannot be verified) instead of falling back to demo data.
     const online = withPresence
       ? isHostOnlineNow(row.is_online, row.last_seen)
-      : demo
-        ? !!demo.online
-        : true;
+      : false;
     return {
       id: String(row.host_id),
       userId: prof.user_id || null,
       profileId: row.profile_id || null, // [New UI] profiles.id — lets Matching exclude yourself
-      name: prof.username || (demo && demo.name) || `Host ${row.host_id}`,
-      country,
+      name: prof.username || `Host ${row.host_id}`,
+      country: country || '',
       flag: FLAG_FOR_COUNTRY[country] || '🌍',
-      lang: prof.language || (demo && demo.lang) || 'English',
-      level: (demo && demo.level) || 1,
-      rateTier: row.rate_tier || (demo && demo.rateTier) || 'tier2',
-      color: (demo && demo.color) || DEMO_COLORS[i % DEMO_COLORS.length],
-      // Demo photos are require() numbers; remote avatars are {uri}.
-      // Screens already render null photos as initials.
-      photo: (demo && demo.photo) || (prof.avatar_url ? { uri: prof.avatar_url } : null),
+      lang: prof.language || 'English',
+      level: 1,
+      rateTier: row.rate_tier || 'tier2',
+      // Deterministic display colour for the photo-fallback
+      // gradient (a UI colour, not host data).
+      color: DEMO_COLORS[i % DEMO_COLORS.length],
+      photo: prof.avatar_url ? { uri: prof.avatar_url } : null,
       // Real presence from the host heartbeat (see isHostOnlineNow).
       online,
       // Viewer counts are NOT live yet: no screen joins a room
@@ -275,13 +271,14 @@ export async function fetchLiveHosts() {
         const m = /^vip(\d+)$/.exec(String(prof.vip_level || '').toLowerCase());
         return m ? Number(m[1]) : null;
       })(),
-      status:
-        (demo && demo.status) ||
-        'Online now — video call 💬',
-      gender: prof.gender || (demo && demo.gender) || 'female',
-      // No live GPS: nearby.js guards non-number lat/lng already.
-      lat: (demo && demo.lat) || null,
-      lng: (demo && demo.lng) || null,
+      // Status is derived from the live presence — never a demo
+      // string.
+      status: online ? 'Online now — video call 💬' : 'Offline',
+      // Gender is the real profile gender, or null when unknown —
+      // never guessed as 'female'.
+      gender: prof.gender || null,
+      lat: null,
+      lng: null,
     };
   });
 
@@ -371,4 +368,3 @@ export const DEMO_CALL_RATES = CALL_RATES;
 export const DEMO_COIN_PACKS = COIN_PACKS;
 export const DEMO_GIFTS = GIFTS;
 export const DEMO_VIP_PACKS = VIP_PACKS;
-export const DEMO_HOSTS = HOSTS;
