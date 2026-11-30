@@ -7,15 +7,14 @@
 // a Video Call 0.7s after "Host found!". The real app never
 // starts a paid call by itself — the matched host is shown with a
 // "Start Video Call" button instead, so the user chooses.
-import React, { useContext, useEffect, useMemo, useRef, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { Animated, Image, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
 import { StatusBar } from 'expo-status-bar';
 import { ChevronLeft, Heart } from 'lucide-react-native';
 import { THEME } from '../config';
 import { useApp } from '../store';
-import { AuthContext } from '../../App';
-import { getSessionUser } from '../supabase/auth';
+import { fetchMyProfile, getSessionUser } from '../supabase/auth';
 import { CoinIcon } from '../components/GiftSheet';
 
 // Seconds before the search resolves (preview: 4.2s).
@@ -46,12 +45,24 @@ function AvatarCircle({ photo, name, ringColor, glowColor, size = 128 }) {
 
 export default function MatchingScreen({ navigation }) {
   const { hosts, liveHostsLoaded, getLiveCallRate } = useApp();
-  const authCtx = useContext(AuthContext);
   const [seconds, setSeconds] = useState(0);
   const [phase, setPhase] = useState('searching'); // searching | found | none
   const [candidate, setCandidate] = useState(null);
   const [myId, setMyId] = useState(null);
   const myIdRef = useRef(null);
+  // My Livo profile (username + avatar) for the "my" avatar on the
+  // matching stage — from the profiles table, NOT Google
+  // user_metadata (which is the Google display name / photo and
+  // may not match the Livo profile). (L3)
+  const [myProfile, setMyProfile] = useState(null);
+  useEffect(() => {
+    if (!myId) return undefined;
+    let cancelled = false;
+    fetchMyProfile(myId).then(({ profile }) => {
+      if (!cancelled && profile) setMyProfile(profile);
+    }).catch(() => {});
+    return () => { cancelled = true; };
+  }, [myId]);
 
   // My auth id, so I can never be matched with myself.
   useEffect(() => {
@@ -140,9 +151,8 @@ export default function MatchingScreen({ navigation }) {
     setPhase('searching');
   };
 
-  const myMeta = (authCtx && authCtx.user && authCtx.user.user_metadata) || {};
-  const myPhoto = myMeta.avatar_url ? { uri: myMeta.avatar_url } : null;
-  const myName = myMeta.full_name || myMeta.name || 'You';
+  const myPhoto = myProfile && myProfile.avatar_url ? { uri: myProfile.avatar_url } : null;
+  const myName = (myProfile && myProfile.username) || 'You';
 
   const statusText =
     phase === 'searching'
@@ -152,8 +162,8 @@ export default function MatchingScreen({ navigation }) {
         : 'No hosts online right now';
 
   return (
-    <LinearGradient colors={['#341064', '#1c0538', '#12021f']} style={styles.bg}>
-      <StatusBar style="light" />
+    <View style={styles.bg}>
+      <StatusBar style="dark" />
       <TouchableOpacity style={styles.backBtn} onPress={() => navigation.goBack()} activeOpacity={0.8}>
         <ChevronLeft size={30} color={THEME.text} strokeWidth={2.5} />
       </TouchableOpacity>
@@ -224,7 +234,7 @@ export default function MatchingScreen({ navigation }) {
         <View style={styles.noneCard}>
           <Text style={styles.noneTxt}>No hosts are live right now.{"\n"}Please try again later.</Text>
           <TouchableOpacity onPress={retry} activeOpacity={0.85}>
-            <LinearGradient colors={['#8b3dff', '#7b2ff7']} start={{ x: 0, y: 0 }} end={{ x: 1, y: 0 }} style={styles.retryBtn}>
+            <LinearGradient colors={[THEME.violet, THEME.violetDark]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 0 }} style={styles.retryBtn}>
               <Text style={styles.retryTxt}>Try again</Text>
             </LinearGradient>
           </TouchableOpacity>
@@ -235,12 +245,12 @@ export default function MatchingScreen({ navigation }) {
       <TouchableOpacity style={styles.cancelBtn} onPress={() => navigation.goBack()} activeOpacity={0.8}>
         <Text style={styles.cancelTxt}>Cancel</Text>
       </TouchableOpacity>
-    </LinearGradient>
+    </View>
   );
 }
 
 const styles = StyleSheet.create({
-  bg: { flex: 1, paddingHorizontal: 20, paddingTop: 44 },
+  bg: { backgroundColor: THEME.page, flex: 1, paddingHorizontal: 20, paddingTop: 44 },
   backBtn: { alignSelf: 'flex-start', marginLeft: -6, padding: 6 },
   title: { color: THEME.text, fontSize: 27, fontWeight: '900', marginTop: 26 },
   subtitle: { color: THEME.dim, fontSize: 14.5, fontWeight: '700', marginTop: 6 },
