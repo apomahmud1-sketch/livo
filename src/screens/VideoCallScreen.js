@@ -7,7 +7,8 @@ import { COLORS, THEME, formatViewers } from '../config';
 import { useApp } from '../store';
 import { supabase } from '../supabase/client';
 import { fetchMyProfile, getSessionUser } from '../supabase/auth';
-import { joinLiveRoom, leaveLiveRoom, subscribeRoomPresence, subscribeRoomViewers } from '../supabase/presence';
+import { joinLiveRoomWithPresence, leaveLiveRoom } from '../supabase/presence';
+import { logCaught } from '../utils/logError';
 import { fetchRoomMessages, sendRoomMessage, subscribeRoomMessages } from '../supabase/room_messages';
 // Multi-guest (co-anchor): viewers ask to join this live; the host
 // agrees/declines in the Multi-guest Management panel. An approved
@@ -381,7 +382,18 @@ export default function VideoCallScreen({ route, navigation }) {
         // Anonymous viewer — presence still counts the join.
       }
       if (cancelled) return;
-      roomChannelRef.current = joinLiveRoom(host && host.id, viewer);
+      // ONE channel (M5): the joined channel reports the viewer
+      // list/count too — the old pattern opened two extra channels
+      // (subscribeRoomViewers + subscribeRoomPresence) with the
+      // same name. Only the host needs the list (their live room);
+      // a 1v1 caller passes no callback. The host is excluded
+      // from the count (their own app joins the same channel).
+      roomChannelRef.current = joinLiveRoomWithPresence(host && host.id, viewer, asHost ? (entries) => {
+        const hostId = (host && host.profileId) || myId || '';
+        const viewers = entries.filter((e) => String(e.userId) !== String(hostId));
+        setViewerList(viewers);
+        setViewerCount(viewers.length);
+      } : null);
     })();
     return () => {
       cancelled = true;
@@ -418,19 +430,6 @@ export default function VideoCallScreen({ route, navigation }) {
       roomChatScrollRef.current.scrollToEnd({ animated: true });
     }
   }, [roomMessages]);
-
-  // Viewers: count + list (Realtime presence, same channel the
-  // call already joins above). Gated on Start Live, not on the
-  // Agora join (see the presence effect above).
-  useEffect(() => {
-    if (!asHost || stage !== 'calling' || !host || preLive) return undefined;
-    const unsubCount = subscribeRoomViewers(host.id, (count) => setViewerCount(count));
-    const unsubList = subscribeRoomPresence(host.id, (entries) => setViewerList(entries));
-    return () => {
-      if (unsubCount) unsubCount();
-      if (unsubList) unsubList();
-    };
-  }, [asHost, stage, host, preLive]);
 
   // Multi-guest requests for this room: initial list + Realtime.
   // Upsert on insert/update while pending/approved; drop the row
@@ -826,7 +825,7 @@ export default function VideoCallScreen({ route, navigation }) {
         ringTimerRef.current = setTimeout(() => {
           ringTimerRef.current = null;
           if (!callAcceptedRef.current && callIdRef.current) {
-            markCallMissed(callIdRef.current).catch(() => {});
+            markCallMissed(callIdRef.current).catch((e) => logCaught('markCallMissed', e));
           }
           showToast('No answer');
           navigation.goBack();
@@ -856,7 +855,7 @@ export default function VideoCallScreen({ route, navigation }) {
       // Answering a real invite: mark the row accepted so the
       // caller knows (their subscription fires). A failure here
       // must not block the call itself — still join the channel.
-      acceptCall(callIdRef.current).catch(() => {});
+      acceptCall(callIdRef.current).catch((e) => logCaught('acceptCall', e));
       callAcceptedRef.current = true;
     }
     setTalkStarted(true);
@@ -867,7 +866,7 @@ export default function VideoCallScreen({ route, navigation }) {
   // the row declined so the caller sees it at once.
   const decline = () => {
     if (isCallee && callIdRef.current) {
-      declineCall(callIdRef.current).catch(() => {});
+      declineCall(callIdRef.current).catch((e) => logCaught('declineCall', e));
     }
     navigation.goBack();
   };
@@ -885,7 +884,7 @@ export default function VideoCallScreen({ route, navigation }) {
     const invite = liveInvite;
     setLiveInvite(null);
     if (invite.callId) {
-      acceptCall(invite.callId).catch(() => {});
+      acceptCall(invite.callId).catch((e) => logCaught('acceptCall', e));
       callIdRef.current = invite.callId;
       callAcceptedRef.current = true;
       if (callUnsubRef.current) callUnsubRef.current();
@@ -904,7 +903,7 @@ export default function VideoCallScreen({ route, navigation }) {
     if (!liveInvite) return;
     const invite = liveInvite;
     setLiveInvite(null);
-    if (invite.callId) declineCall(invite.callId).catch(() => {});
+    if (invite.callId) declineCall(invite.callId).catch((e) => logCaught('declineCall', e));
   };
 
   // Core end-of-call work: stop timers, reset the voice preset,
@@ -947,7 +946,7 @@ export default function VideoCallScreen({ route, navigation }) {
       if (iAmCaller && !callAcceptedRef.current) {
         // Still ringing — the callee never answered: missed, and
         // nobody pays for an unanswered call.
-        markCallMissed(rowId).catch(() => {});
+        markCallMissed(rowId).catch((e) => logCaught('markCallMissed', e));
       } else if (iAmCaller && joinedRef.current) {
         // Write the billing facts FIRST — the settle RPC reads the
         // billed minutes from this row and moves the money
@@ -959,7 +958,7 @@ export default function VideoCallScreen({ route, navigation }) {
           billedMinutes: minutes,
           costCoins: 0,
           hostEarningsDiamonds: 0,
-        }).catch(() => {});
+        }).catch((e) => logCaught('endCallRecord', e));
         await chargeCall(host, minutes, rate.coinsPerMinute, rowId);
       } else {
         // Host side, or a caller whose Agora channel never joined:
@@ -971,7 +970,7 @@ export default function VideoCallScreen({ route, navigation }) {
           billedMinutes: 0,
           costCoins: 0,
           hostEarningsDiamonds: 0,
-        }).catch(() => {});
+        }).catch((e) => logCaught('endCallRecord', e));
       }
     }
   };
