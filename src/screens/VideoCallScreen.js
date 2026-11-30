@@ -1482,7 +1482,7 @@ export default function VideoCallScreen({ route, navigation }) {
 
         <View style={styles.actionRow}>
           <TouchableOpacity onPress={() => setGiftOpen(true)} activeOpacity={0.85}>
-            <LinearGradient colors={['#a855f7', '#7b2ff7']} start={{ x: 0, y: 0 }} end={{ x: 1, y: 0 }} style={styles.giftFab}>
+            <LinearGradient colors={[THEME.violet, THEME.violetDark]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 0 }} style={styles.giftFab}>
               <Gift size={24} color="#fff" strokeWidth={2.2} />
             </LinearGradient>
           </TouchableOpacity>
@@ -2187,7 +2187,7 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     width: 52,
   },
-  liveBottomBtnGift: { alignItems: 'center', backgroundColor: '#a855f7', borderRadius: 26, height: 52, justifyContent: 'center', width: 52 },
+  liveBottomBtnGift: { alignItems: 'center', backgroundColor: THEME.violet, borderRadius: 26, height: 52, justifyContent: 'center', width: 52 },
   liveBottomBtnLabel: { color: '#fff', fontSize: 10.5, fontWeight: '800', marginTop: 3 },
   liveMoreBadge: { alignItems: 'center', backgroundColor: '#ef2b3c', borderRadius: 9, height: 18, justifyContent: 'center', minWidth: 18, paddingHorizontal: 4, position: 'absolute', right: -2, top: -4 },
   liveMoreBadgeTxt: { color: '#fff', fontSize: 10, fontWeight: '900' },
