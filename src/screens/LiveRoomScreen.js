@@ -1062,7 +1062,7 @@ const styles = StyleSheet.create({
   },
   bottomBtnGift: {
     alignItems: 'center',
-    backgroundColor: '#a855f7',
+    backgroundColor: THEME.violet,
     borderRadius: 26,
     height: 52,
     justifyContent: 'center',
