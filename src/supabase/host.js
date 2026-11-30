@@ -14,14 +14,16 @@
 // because fetchLiveHosts only lists approved hosts.
 // ─────────────────────────────────────────────────────────────────
 import { supabase } from './client';
-import { getSessionUser } from './auth';
+import { generateShortUserId, getSessionUser } from './auth';
 import { withTimeout } from './timeout';
 
 // Kinds in the transactions table that count as host earnings
 // (gifts received, call earnings, tips). Anything else — coin
-// recharges, purchases, VIP buys — is the viewer's money, not the
-// host's income, and is never counted here.
-const EARNING_KIND = /gift|earn|call|tip/i;
+// recharges, purchases, VIP buys, and the caller's own
+// 'call_charge' — is the viewer's money, not the host's income,
+// and is never counted here. Exact match only: the old
+// /gift|earn|call|tip/i regex also matched 'call_charge'.
+const EARNING_KINDS = new Set(['gift_received', 'call_earnings', 'tip']);
 
 // How often the host app refreshes its heartbeat while online.
 const HEARTBEAT_MS = 30 * 1000;
@@ -70,18 +72,26 @@ export async function ensureProfileRow(user) {
   if (existing) return existing;
   const username =
     (user.email && String(user.email).split('@')[0]) || 'host';
+  // The display ID is a real 8-digit Livo ID (same generator as
+  // loadWallet) — never the 'auth-<hex>' fallback, which breaks
+  // the one-ID rule (every user gets one 8-digit ID, shown
+  // everywhere). A duplicate short ID retries with a fresh one.
   try {
-    const { data, error } = await supabase
-      .from('profiles')
-      .insert({
-        id: user.id,
-        user_id: `auth-${String(user.id).replace(/-/g, '').slice(0, 12)}`,
-        username,
-      })
-      .select('id,username,avatar_url,coins,diamonds')
-      .single();
-    if (error || !data) return null;
-    return data;
+    for (let attempt = 0; attempt < 3; attempt++) {
+      const shortId = await generateShortUserId();
+      const { data, error } = await supabase
+        .from('profiles')
+        .insert({
+          id: user.id,
+          user_id: shortId,
+          username,
+        })
+        .select('id,username,avatar_url,coins,diamonds')
+        .single();
+      if (data && !error) return data;
+      if (!error || error.code !== '23505') return null;
+    }
+    return null;
   } catch (e) {
     return null;
   }
@@ -521,7 +531,7 @@ export async function fetchHostEarnings(hostRowId, profileId) {
       );
       if (res && !res.error && Array.isArray(res.data)) {
         for (const t of res.data) {
-          if (!t || !EARNING_KIND.test(String(t.kind || ''))) continue;
+          if (!t || !EARNING_KINDS.has(String(t.kind || ''))) continue;
           const diamonds = toInt(t.amount_diamonds);
           const coins = toInt(t.amount_coins);
           txDiamondsTotal += diamonds;
