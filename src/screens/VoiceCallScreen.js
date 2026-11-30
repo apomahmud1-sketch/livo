@@ -54,6 +54,7 @@ import { useApp } from '../store';
 import { supabase } from '../supabase/client';
 import { fetchMyProfile, getSessionUser } from '../supabase/auth';
 import { leaveLiveRoom } from '../supabase/presence';
+import { logCaught } from '../utils/logError';
 import { buildChannelName, endCallRecord, markCallMissed } from '../calls/signalling';
 import LiveVideo, {
   getAgoraEngine,
@@ -218,7 +219,7 @@ export default function VoiceCallScreen({ route, navigation, callId: callIdProp,
     // for this call (its unmount cleanup leaves it again —
     // leaveLiveRoom is safe to call twice).
     if (roomChannel) {
-      leaveLiveRoom(roomChannel).catch(() => {});
+      leaveLiveRoom(roomChannel).catch((e) => logCaught('leaveLiveRoom', e));
     }
     // Billing: ONLY the caller (the paying viewer) is ever
     // charged — never the host answering (isCallee) or going live
@@ -231,7 +232,7 @@ export default function VoiceCallScreen({ route, navigation, callId: callIdProp,
       if (iAmCaller && !accepted) {
         // Still ringing — the callee never answered: missed, and
         // nobody pays for an unanswered call.
-        markCallMissed(callId).catch(() => {});
+        markCallMissed(callId).catch((e) => logCaught('markCallMissed', e));
       } else if (iAmCaller && joinedRef.current) {
         // Write the billing facts FIRST — the settle RPC reads the
         // billed minutes from this row and moves the money
@@ -243,7 +244,7 @@ export default function VoiceCallScreen({ route, navigation, callId: callIdProp,
           billedMinutes: minutes,
           costCoins: 0,
           hostEarningsDiamonds: 0,
-        }).catch(() => {});
+        }).catch((e) => logCaught('endCallRecord', e));
         await chargeVoiceCall(host, minutes, callId);
       } else {
         // Host side, or a caller whose Agora channel never joined:
@@ -255,7 +256,7 @@ export default function VoiceCallScreen({ route, navigation, callId: callIdProp,
           billedMinutes: 0,
           costCoins: 0,
           hostEarningsDiamonds: 0,
-        }).catch(() => {});
+        }).catch((e) => logCaught('endCallRecord', e));
       }
     }
   };
