@@ -153,7 +153,7 @@ export default function WalletScreen({ navigation }) {
 
   if (showBill) {
     return (
-      <LinearGradient colors={['#341064', '#1c0538', '#12021f']} style={styles.bg}>
+      <View style={styles.bg}>
         <View style={styles.billHead}>
           <View style={styles.header}>
             <TouchableOpacity onPress={() => setShowBill(false)}>
@@ -199,12 +199,12 @@ export default function WalletScreen({ navigation }) {
             </View>
           )}
         </ScrollView>
-      </LinearGradient>
+      </View>
     );
   }
 
   return (
-    <LinearGradient colors={['#341064', '#1c0538', '#12021f']} style={styles.bg}>
+    <View style={styles.bg}>
       <ScrollView ref={scrollRef} contentContainerStyle={styles.wrap}>
         <View style={styles.header}>
           <TouchableOpacity onPress={goBack}>
@@ -223,7 +223,7 @@ export default function WalletScreen({ navigation }) {
         ) : null}
 
         <LinearGradient
-          colors={['#a855f7', '#ec4899', '#fb923c']}
+          colors={[THEME.violet, THEME.violetDark]}
           start={{ x: 0, y: 0 }}
           end={{ x: 1, y: 0 }}
           style={styles.balanceCard}
@@ -273,7 +273,7 @@ export default function WalletScreen({ navigation }) {
 
         <TouchableOpacity onPress={rechargeNow} activeOpacity={0.85}>
           <LinearGradient
-            colors={['#a855f7', '#7b2ff7']}
+            colors={[THEME.violet, THEME.violetDark]}
             start={{ x: 0, y: 0 }}
             end={{ x: 1, y: 0 }}
             style={styles.rechargeBtn}
@@ -314,7 +314,7 @@ export default function WalletScreen({ navigation }) {
         </View>
 
       </ScrollView>
-    </LinearGradient>
+    </View>
   );
 }
 
@@ -333,7 +333,7 @@ const styles = StyleSheet.create({
   balanceLabel: { color: '#fff', fontSize: 15 },
   balanceRow: { alignItems: 'center', flexDirection: 'row', marginTop: 6 },
   balanceValue: { color: '#fff', fontSize: 44, fontWeight: 'bold' },
-  bg: { flex: 1 },
+  bg: { backgroundColor: THEME.page, flex: 1 },
   billHead: { paddingHorizontal: 16, paddingTop: 48 },
   billIcon: { fontSize: 26 },
   billTitle: { color: THEME.text, fontSize: 20, fontWeight: 'bold' },
