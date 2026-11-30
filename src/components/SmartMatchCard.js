@@ -25,7 +25,7 @@ export default function SmartMatchCard({ visible, host, onCall, onFindAnother, o
           {host ? (
             <>
               <Text style={styles.title}>✨ Your Smart Match</Text>
-              <LinearGradient colors={[host.color, '#7c3aed']} style={styles.photo}>
+              <LinearGradient colors={[host.color, COLORS.purple]} style={styles.photo}>
                 <Text style={styles.avatar}>{host.name[0]}</Text>
                 <View style={styles.liveBadge}>
                   <Text style={styles.liveText}>● LIVE</Text>
