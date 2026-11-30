@@ -100,15 +100,15 @@ export const MIN_WITHDRAW_DIAMONDS = 10000;
 // [Vero] App theme copied from Vero Live: light green + white.
 // `purple` is the main accent everywhere (logo, buttons, active
 // tab), so changing it here re-themes the whole app at once.
-// Pink stays for the LIVE badge / gift accents, like Vero's.
-// NOTE: COLORS stays as-is — older screens (Messages, Moments,
-// Wallet, Host Dashboard, …) still use it. The new purple-gold
-// redesign uses THEME below instead.
+// Mint-white theme (2026-11-29): COLORS now matches THEME below
+// (purple/violet #10b981, pink #059669) so older screens that
+// still use COLORS.* render the same mint theme — no more
+// dark-purple leftovers.
 export const COLORS = {
-  purple: '#16a34a',
-  purpleDark: '#14532d',
-  pink: '#ec4899',
-  pinkLight: '#f472b6',
+  purple: '#10b981',
+  purpleDark: '#059669',
+  pink: '#059669',
+  pinkLight: '#34d399',
   teal: '#0b3d3a',
   gold: '#d4af37',
   white: '#ffffff',
@@ -167,9 +167,11 @@ export const formatGiftPrice = (p) => {
 export const GIFTS = [
   { id: 'rose', name: 'Rose', emoji: '🌹', price: 10 },
   { id: 'heart', name: 'Heart', emoji: '❤️', price: 20 },
+  { id: 'kiss', name: 'Kiss', emoji: '💋', price: 50 },
   { id: 'teddy', name: 'Teddy', emoji: '🧸', price: 99 },
   { id: 'crown', name: 'Crown', emoji: '👑', price: 499 },
   { id: 'ring', name: 'Diamond Ring', emoji: '💍', price: 999 },
+  { id: 'diamond', name: 'Diamond', emoji: '💎', price: 1999 },
   { id: 'car', name: 'Sports Car', emoji: '🏎️', price: 2999 },
   { id: 'rocket', name: 'Rocket', emoji: '🚀', price: 4999 },
   { id: 'castle', name: 'Castle', emoji: '🏰', price: 9999 },
