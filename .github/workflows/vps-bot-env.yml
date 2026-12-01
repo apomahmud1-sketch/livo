@@ -1,0 +1,23 @@
+name: VPS Bot Env
+
+# Write the Hapa WhatsApp bot .env from the HAPA_BOT_ENV repo secret to the
+# Contabo VPS (/root/hapa-whatsapp-assistant/.env) and restart the bot.
+# Manual only. The secret value is masked by GitHub in all logs.
+# Set the secret first (value = full .env file contents):
+#   python3 ~/workspace/livo-build/set_secret.py HAPA_BOT_ENV /path/to/.env
+on:
+  workflow_dispatch:
+
+jobs:
+  deploy-env:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Set up SSH key
+        run: |
+          mkdir -p ~/.ssh
+          printf '%s' "${{ secrets.VPS_SSH_KEY }}" > ~/.ssh/vps_key
+          chmod 600 ~/.ssh/vps_key
+      - name: Write bot .env on VPS and restart
+        run: |
+          if [ -z "${{ secrets.HAPA_BOT_ENV }}" ]; then echo 'HAPA_BOT_ENV secret is not set — set it first, then re-run.'; exit 1; fi
+          printf '%s' "${{ secrets.HAPA_BOT_ENV }}" | ssh -i ~/.ssh/vps_key -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null -o BatchMode=yes -o ConnectTimeout=30 root@13.140.253.247 'cat > /root/hapa-whatsapp-assistant/.env; chmod 600 /root/hapa-whatsapp-assistant/.env; systemctl restart hapa-bot; sleep 3; systemctl status hapa-bot --no-pager | head -6; curl -s http://localhost:3000/'
