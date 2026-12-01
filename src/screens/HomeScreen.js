@@ -100,8 +100,16 @@ export default function HomeScreen({ navigation }) {
     setRefreshing(true);
     try { await refreshHosts(); } finally { setRefreshing(false); }
   }, [refreshHosts]);
+  // Re-fetch while Home is focused (every 30s): a host who left
+  // stops heartbeating, so their last_seen goes stale within 2
+  // min — but without a re-fetch the dead card sat on Home for
+  // hours (Doggy Star still showed 14 min after she left). The
+  // interval drops stale hosts on its own; pull-to-refresh still
+  // works for an instant check.
   useFocusEffect(React.useCallback(() => {
     if (refreshHosts) refreshHosts();
+    const t = setInterval(() => { if (refreshHosts) refreshHosts(); }, 30000);
+    return () => clearInterval(t);
   }, [refreshHosts]));
   // Panel-driven config (app_config): theme colours, hero text, notice.
   const { theme: T, homeHero, noticeText, app_pages } = useAppConfig();
@@ -413,7 +421,11 @@ const makeStyles = (t) => StyleSheet.create({
   // Host grid.
   list: { paddingBottom: 24, paddingHorizontal: 12 },
   row: { gap: 10 },
-  card: { flex: 1, marginBottom: 10 },
+  // A lone card in a 2-column row used to stretch full-width
+  // (flex: 1 fills the row) — one live host looked like a giant
+  // banner. maxWidth caps it at one column so a single host shows
+  // at the same small 2-col size as the rest of the grid.
+  card: { flex: 1, maxWidth: '50%', marginBottom: 10 },
   photo: { alignItems: 'center', aspectRatio: 3 / 4.05, backgroundColor: t.panel2, borderRadius: 17, justifyContent: 'center', overflow: 'hidden' },
   photoImg: { height: '100%', position: 'absolute', width: '100%' },
   photoShade: { bottom: 0, left: 0, position: 'absolute', right: 0, top: 0 },
