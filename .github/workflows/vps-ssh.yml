@@ -1,0 +1,25 @@
+name: VPS SSH
+
+# Run an arbitrary command on the Contabo VPS (root@13.140.253.247)
+# via the VPS_SSH_KEY repo secret. Used for: SSH connectivity test,
+# Android emulator install, token-server migration. Manual only.
+on:
+  workflow_dispatch:
+    inputs:
+      command:
+        description: 'Command to run on the VPS as root'
+        required: true
+        default: 'echo ok; hostname; cat /etc/os-release'
+
+jobs:
+  ssh:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Set up SSH key
+        run: |
+          mkdir -p ~/.ssh
+          printf '%s' "${{ secrets.VPS_SSH_KEY }}" > ~/.ssh/vps_key
+          chmod 600 ~/.ssh/vps_key
+      - name: Run command on VPS
+        run: |
+          ssh -i ~/.ssh/vps_key -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null -o BatchMode=yes -o ConnectTimeout=30 root@13.140.253.247 "${{ inputs.command }}"
