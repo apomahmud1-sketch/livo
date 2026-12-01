@@ -34,7 +34,7 @@ import { Crown, Eye, Gift, Heart, Phone, Video, X } from 'lucide-react-native';
 import { THEME, formatViewers } from '../config';
 import { useApp } from '../store';
 import { supabase } from '../supabase/client';
-import { getMyHostRow, isRoomBlocked, startHostHeartbeat } from '../supabase/host';
+import { getMyHostRow, isRoomBlocked, startHostHeartbeat, stopHostHeartbeat } from '../supabase/host';
 import { fetchMyProfile, getSessionUser } from '../supabase/auth';
 import { joinLiveRoomWithPresence, leaveLiveRoom } from '../supabase/presence';
 import { logCaught } from '../utils/logError';
@@ -176,21 +176,29 @@ export default function LiveRoomScreen({ route, navigation }) {
   // Own-room heartbeat (2026-11-29): while the host sits in their
   // own live room, keep last_seen fresh so Home keeps showing them
   // live even if the dashboard heartbeat died before entering the
-  // room. Viewers never heartbeat for someone else's room. The
-  // heartbeat is deliberately NOT stopped on unmount — leaving the
-  // room must not mark the host offline (ending live marks offline
-  // explicitly); the toggle-off path stops it.
+  // room. Viewers never heartbeat for someone else's room.
+  // Leaving YOUR OWN room ends the live (2026-12-01): the cleanup
+  // stops the heartbeat AND marks the host offline, so the room
+  // disappears from Home instead of lingering there as a dead live
+  // you then re-enter as a viewer. Before this the heartbeat was
+  // deliberately never stopped on unmount, which kept last_seen
+  // fresh forever and the room on Home forever.
   useEffect(() => {
     if (!host || !host.profileId || !myId || host.profileId !== myId) return undefined;
     let cancelled = false;
+    let started = false;
     (async () => {
       try {
         const row = await getMyHostRow(myId);
         if (cancelled || !row || !row.id) return;
         startHostHeartbeat(row.id);
+        started = true;
       } catch (e) { /* heartbeat is best-effort */ }
     })();
-    return () => { cancelled = true; };
+    return () => {
+      cancelled = true;
+      if (started) stopHostHeartbeat(true);
+    };
   }, [host, myId]);
 
   // Host chip self-heal: when the route host object has no
