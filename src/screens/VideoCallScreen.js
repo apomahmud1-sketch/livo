@@ -60,7 +60,7 @@ import LiveVideo, {
   switchAgoraCamera,
 } from '../agora/LiveVideo';
 import { fetchSessionEarnings } from '../supabase/wallet';
-import { blockRoomUser, fetchRoomBlocks, getMyHostRow, setHostOfflineByHostId, setHostOnline, setLiveChatDisabled, startHostHeartbeat, unblockRoomUser } from '../supabase/host';
+import { blockRoomUser, fetchRoomBlocks, getMyHostRow, setHostOfflineByHostId, setHostOnline, setLiveChatDisabled, startHostHeartbeat, stopHostHeartbeat, unblockRoomUser } from '../supabase/host';
 import DailyGiftRank from '../components/DailyGiftRank';
 import VoiceCallScreen from './VoiceCallScreen'; // [F2] audio-only variant
 // [F7] Voice changer — Agora voice presets, see src/utils/voiceChanger.js
@@ -919,6 +919,18 @@ export default function VideoCallScreen({ route, navigation }) {
   const finishCall = async () => {
     if (endedRef.current) return;
     endedRef.current = true;
+    // Host leaving a live, any path (End button, back, hardware
+    // back, unmount): take the host offline + stop the heartbeat
+    // at once, so Home stops showing a dead live. Before this,
+    // only the explicit End Live button went offline — leaving by
+    // any other path left is_online=true + the heartbeat refreshing
+    // last_seen, so the room stayed on Home forever. Caller /
+    // callee ending a 1v1 never touches the live flag (asHost
+    // only). Fire-and-forget: the leave must not wait on it.
+    if (asHost) {
+      setHostOfflineByHostId(host.id);
+      stopHostHeartbeat(true);
+    }
     clearInterval(timerRef.current);
     if (ringTimerRef.current) {
       clearTimeout(ringTimerRef.current);
