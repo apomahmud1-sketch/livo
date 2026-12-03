@@ -10,7 +10,7 @@
 // right now." empty state shows. Viewer counts come from Realtime
 // presence — null (unknown) shows nothing, never an invented number.
 import React, { useEffect, useState } from 'react';
-import { FlatList, Image, RefreshControl, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import { Dimensions, FlatList, Image, RefreshControl, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import { useFocusEffect } from '@react-navigation/native';
 import { LinearGradient } from 'expo-linear-gradient';
 import { StatusBar } from 'expo-status-bar';
@@ -423,9 +423,13 @@ const makeStyles = (t) => StyleSheet.create({
   row: { gap: 10 },
   // A lone card in a 2-column row used to stretch full-width
   // (flex: 1 fills the row) — one live host looked like a giant
-  // banner. maxWidth caps it at one column so a single host shows
-  // at the same small 2-col size as the rest of the grid.
-  card: { flex: 1, maxWidth: '50%', marginBottom: 10 },
+  // banner. The Dec 1 fix (maxWidth: '50%') did NOT hold: Yoga
+  // does not reliably constrain a flex: 1 child by a percentage
+  // maxWidth, so a single card still stretched. The fix is an
+  // explicit pixel width: (screen − list padding 12×2 − row gap
+  // 10) / 2. A lone card now stays exactly one column wide, the
+  // same size as every card in the 2-col grid.
+  card: { width: (Dimensions.get('window').width - 24 - 10) / 2, marginBottom: 10 },
   photo: { alignItems: 'center', aspectRatio: 3 / 4.05, backgroundColor: t.panel2, borderRadius: 17, justifyContent: 'center', overflow: 'hidden' },
   photoImg: { height: '100%', position: 'absolute', width: '100%' },
   photoShade: { bottom: 0, left: 0, position: 'absolute', right: 0, top: 0 },
