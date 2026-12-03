@@ -8,12 +8,14 @@
 // for hosts. Bill · History is the coin ledger only — diamond
 // earnings (calls/gifts) are listed on My Income, not here. The diamond packs stay in the DB/panel and the
 // buyDiamondPack billing code stays in the store — only this
-// screen stopped showing them. Tapping an agent card opens that
-// agent's detail (AgentDetail screen). The 🤝 Agent pill opens
+// screen stopped showing them. The 🤝 Agent pill opens
 // the Agents list page (all approved coin agents); tapping an
 // agent there opens its detail. The "Buy Coins
 // from an Agent" heading + description were removed 2026-12-03
-// (user request — red marks on his screenshot).
+// (user request — red marks on his screenshot), and the agent
+// card list below the packs was removed the same day (user X'd
+// it out in his screen recording) — agents now live only behind
+// the 🤝 Agent pill.
 // Removed: the agree checkbox + Confirm in the middle and the
 // static Play Console note — the buy flow itself toasts the Play
 // Console state (see store buyWithIap). Balances and packs are the
@@ -25,7 +27,6 @@ import { LinearGradient } from 'expo-linear-gradient';
 import { COLORS, THEME } from '../config';
 import { useApp } from '../store';
 import { getIapProducts, skuForCoinPack } from '../billing/iap';
-import { listPublicAgents } from '../supabase/agent';
 
 // Normalize an agent phone into a wa.me number (digits only):
 // 8 digits starting with 8/9 = Singapore mobile, prefix 65;
@@ -70,26 +71,6 @@ export default function WalletScreen({ navigation }) {
   // Sent = a negative one. Diamond transactions (call/gift
   // earnings) are not listed here; they live on My Income.
   const [billFilter, setBillFilter] = useState('all');
-  // Approved coin agents (Wallet "Buy from Agent" section, below
-  // the coin packs). null = still loading, [] = none or load failed
-  // (agentsFailed tells those two apart).
-  const [agents, setAgents] = useState(null);
-  const [agentsFailed, setAgentsFailed] = useState(false);
-
-  useEffect(() => {
-    let alive = true;
-    listPublicAgents().then((rows) => {
-      if (!alive) return;
-      if (rows === null) {
-        setAgents([]);
-        setAgentsFailed(true);
-      } else {
-        setAgents(rows);
-        setAgentsFailed(false);
-      }
-    });
-    return () => { alive = false; };
-  }, []);
 
   // Coin ledger only: diamond-only transactions (call/gift
   // earnings) belong to My Income, not to the Wallet history.
@@ -271,47 +252,14 @@ export default function WalletScreen({ navigation }) {
           </LinearGradient>
         </TouchableOpacity>
 
-        <View>
-          {agents !== null ? (
-            <View>
-              {agentsFailed ? (
-                <Text style={styles.empty}>Could not load coin agents — check your connection and try again.</Text>
-              ) : agents.length === 0 ? (
-                <Text style={styles.empty}>No coin agents available yet.</Text>
-              ) : (
-                agents.map((a) => (
-                  <TouchableOpacity
-                    key={a.agentId || a.name}
-                    style={styles.agentRow}
-                    onPress={() => navigation.navigate('AgentDetail', { agent: a })}
-                  >
-                    <View style={styles.agentInfo}>
-                      <Text style={styles.agentName}>{a.name}</Text>
-                      <Text style={styles.agentMeta}>@{a.agentId}</Text>
-                      <Text style={styles.agentRate}>{a.rate.toLocaleString()} coins per $1</Text>
-                    </View>
-                    <Text style={styles.agentChev}>›</Text>
-                  </TouchableOpacity>
-                ))
-              )}
-            </View>
-          ) : null}
-        </View>
-
       </ScrollView>
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  agentChev: { color: THEME.dim, fontSize: 26, fontWeight: 'bold' },
-  agentInfo: { flex: 1 },
-  agentMeta: { color: THEME.dim, fontSize: 13, marginTop: 2 },
-  agentName: { color: THEME.text, fontSize: 16, fontWeight: 'bold' },
   agentPill: { backgroundColor: 'rgba(247,183,51,0.12)', borderColor: THEME.gold, borderRadius: 20, borderWidth: 1.5, paddingHorizontal: 14, paddingVertical: 7 },
   agentPillText: { color: THEME.gold, fontSize: 14, fontWeight: 'bold' },
-  agentRate: { color: THEME.text, fontSize: 14, fontWeight: 'bold', marginTop: 4 },
-  agentRow: { alignItems: 'center', backgroundColor: THEME.panel2, borderRadius: 12, flexDirection: 'row', justifyContent: 'space-between', marginTop: 8, padding: 12 },
   back: { color: THEME.text, fontSize: 28, fontWeight: 'bold' },
   balanceCard: { borderRadius: 24, marginTop: 12, padding: 20 },
   balanceLabel: { color: '#fff', fontSize: 15 },
