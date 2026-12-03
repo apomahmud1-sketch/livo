@@ -175,17 +175,22 @@ function MainTabs() {
 
 const navigationRef = createNavigationContainerRef();
 
-// ── Android hardware back button (2026-11-21) ────────────────────
+// ── Android hardware back button (2026-11-21, tab history 2026-12-04) ──
 // The native stack already pops inner pages (ChatDetail, VideoCall,
-// WalletTab, …) — this handler only adds the two behaviours the
-// native stack does NOT do:
-//  • On a root tab screen other than the first tab, back goes to the
-//    first tab first instead of closing the app.
+// WalletTab, …) — this handler only adds the behaviours the native
+// stack does NOT do:
+//  • On a root tab screen, back goes to the PREVIOUSLY VISITED tab
+//    (Me → Messages → back → Me), not always the first tab — the
+//    first tab is only the fallback when there is no previous tab.
+//    prevTabRef is maintained by Root's onStateChange handler;
+//    suppressTabHistoryRef stops the back-triggered navigation
+//    itself from being recorded as a new tab visit (which would
+//    bounce back and forth forever).
 //  • On the first tab, back needs a double-press within 2s to exit.
 // It returns false for stack screens, so the native pop runs exactly
 // once (no double-pop). It is registered after the navigator mounts,
 // so it runs before the navigator's own back listener.
-function useHardwareBack() {
+function useHardwareBack(prevTabRef, suppressTabHistoryRef) {
   const { showToast } = useApp();
   const lastPressRef = useRef(0);
   useEffect(() => {
@@ -198,9 +203,10 @@ function useHardwareBack() {
       // A stack screen above Main (ChatDetail, VideoCall, …):
       // let the native stack pop it — do nothing here.
       if (!top || top.name !== 'Main') return false;
-      // On a tab: which tab is focused? Back goes to the FIRST tab
-      // (Home when it is shown, otherwise the first visible tab —
-      // the App Builder can hide the Home tab).
+      // On a tab: which tab is focused? Back goes to the previously
+      // visited tab when there is one (and it is still a visible
+      // tab — the App Builder can hide tabs); otherwise the first
+      // visible tab (Home when it is shown).
       const tabState = top.state;
       const focusedTab = tabState && tabState.routes
         ? tabState.routes[tabState.index].name
@@ -209,7 +215,20 @@ function useHardwareBack() {
         ? tabState.routes[0].name
         : 'HomeTab';
       if (focusedTab !== firstTab) {
-        nav.navigate('Main', { screen: firstTab });
+        const tabNames = tabState && tabState.routes ? tabState.routes.map((r) => r.name) : [];
+        const prev = prevTabRef && prevTabRef.current;
+        const target = prev && prev !== focusedTab && tabNames.includes(prev) ? prev : firstTab;
+        if (prevTabRef) prevTabRef.current = null;
+        if (suppressTabHistoryRef) suppressTabHistoryRef.current = true;
+        // LiveTab re-opens the camera when autoGoLive is true — a
+        // back-navigation must never re-trigger Go Live (the param
+        // is self-clearing in HostDashboardScreen, this is belt
+        // and braces).
+        if (target === 'LiveTab') {
+          nav.navigate('Main', { screen: target, params: { autoGoLive: false } });
+        } else {
+          nav.navigate('Main', { screen: target });
+        }
         return true;
       }
       // First tab: double-press within 2s exits the app.
@@ -220,11 +239,40 @@ function useHardwareBack() {
       return true;
     });
     return () => sub.remove();
-  }, [showToast]);
+  }, [showToast, prevTabRef, suppressTabHistoryRef]);
 }
 
 function Root() {
-  useHardwareBack();
+  // ── Tab back history (2026-12-04) ─────────────────────────────
+  // The hardware-back handler sends the user to the previously
+  // visited tab instead of always the first tab. prevTabRef holds
+  // that tab (null when there is none); lastTabRef is the tab the
+  // user is on now; suppressTabHistoryRef stops a back-triggered
+  // navigation from being recorded as a new visit (which would
+  // make back bounce between two tabs forever).
+  const prevTabRef = useRef(null);
+  const lastTabRef = useRef(null);
+  const suppressTabHistoryRef = useRef(false);
+  useHardwareBack(prevTabRef, suppressTabHistoryRef);
+
+  // Records real tab switches (taps and row navigations) so back
+  // can return to the previous tab. Stack pushes/pops above Main
+  // leave the refs alone — the focused tab is unchanged by them.
+  const handleNavStateChange = () => {
+    const nav = navigationRef.current;
+    if (!nav || !nav.isReady()) return;
+    const rootState = nav.getRootState();
+    if (!rootState || !rootState.routes || !rootState.routes.length) return;
+    const top = rootState.routes[rootState.index];
+    if (!top || top.name !== 'Main' || !top.state || !top.state.routes) return;
+    const focused = top.state.routes[top.state.index].name;
+    if (suppressTabHistoryRef.current) {
+      suppressTabHistoryRef.current = false;
+    } else if (lastTabRef.current && lastTabRef.current !== focused) {
+      prevTabRef.current = lastTabRef.current;
+    }
+    lastTabRef.current = focused;
+  };
 
   // ── Auth gate (real Google login, 2026-11-22) ───────────────────
   // session === undefined → still restoring the saved session from
@@ -487,7 +535,7 @@ function Root() {
 
   return (
     <AuthContext.Provider value={authValue}>
-    <NavigationContainer ref={navigationRef}>
+    <NavigationContainer ref={navigationRef} onStateChange={handleNavStateChange}>
       <Stack.Navigator
         screenOptions={{
           headerShown: false,
