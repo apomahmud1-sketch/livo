@@ -47,7 +47,7 @@ import {
   requestGuestJoin,
   subscribeMyGuestRequest,
 } from '../supabase/guest_requests';
-import LiveVideo, { agoraUidForUser } from '../agora/LiveVideo';
+import LiveVideo, { agoraUidForUser } from '../livekit/LiveVideo';
 import { buildChannelName } from '../calls/signalling';
 import GiftSheet from '../components/GiftSheet';
 import DailyGiftRank from '../components/DailyGiftRank';
@@ -505,6 +505,7 @@ export default function LiveRoomScreen({ route, navigation }) {
         // the guest leaves as audience and re-joins as broadcaster
         // with a publisher token. Everyone else stays audience.
         role={isCoGuest ? 'host' : 'audience'}
+        identity={myId}
         uid={isCoGuest && myId ? agoraUidForUser(myId) : 0}
         style={styles.video}
         showLiveChip={false}
