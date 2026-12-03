@@ -2,21 +2,25 @@
 // image; coins-only since 2026-11-27): dark screen, gradient Coin
 // balance card, 3-column Recharge grid (live coin packs), one big
 // Recharge Now button, an Agent pill at the top-right of Recharge
-// (scrolls to the Buy from Agent section). Diamonds do NOT live
+// (opens the Agents list page). Diamonds do NOT live
 // here any more — the Diamonds section and Buy Diamonds button were
 // removed (user 2026-11-27); Diamonds live on the My Income screen
 // for hosts. Bill · History is the coin ledger only — diamond
 // earnings (calls/gifts) are listed on My Income, not here. The diamond packs stay in the DB/panel and the
 // buyDiamondPack billing code stays in the store — only this
-// screen stopped showing them. Tapping an agent card opens the
-// agent's detail inside the app (AgentDetail screen).
+// screen stopped showing them. Tapping an agent card opens that
+// agent's detail (AgentDetail screen). The 🤝 Agent pill opens
+// the Agents list page (all approved coin agents); tapping an
+// agent there opens its detail. The "Buy Coins
+// from an Agent" heading + description were removed 2026-12-03
+// (user request — red marks on his screenshot).
 // Removed: the agree checkbox + Confirm in the middle and the
 // static Play Console note — the buy flow itself toasts the Play
 // Console state (see store buyWithIap). Balances and packs are the
 // live catalog, never hardcoded. The Bill (receipt) icon opens
 // Bill · History inside this screen.
-import React, { useEffect, useRef, useState } from 'react';
-import { findNodeHandle, ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import React, { useEffect, useState } from 'react';
+import { ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
 import { COLORS, THEME } from '../config';
 import { useApp } from '../store';
@@ -71,8 +75,6 @@ export default function WalletScreen({ navigation }) {
   // (agentsFailed tells those two apart).
   const [agents, setAgents] = useState(null);
   const [agentsFailed, setAgentsFailed] = useState(false);
-  const scrollRef = useRef(null);
-  const agentRef = useRef(null);
 
   useEffect(() => {
     let alive = true;
@@ -88,19 +90,6 @@ export default function WalletScreen({ navigation }) {
     });
     return () => { alive = false; };
   }, []);
-
-  // Scroll the Agent pill target into view (the Buy from Agent
-  // section sits below the packs).
-  const scrollToAgents = () => {
-    const node = agentRef.current;
-    const scroller = scrollRef.current;
-    if (!node || !scroller) return;
-    try {
-      node.measureLayout(findNodeHandle(scroller), (x, y) => {
-        scroller.scrollTo({ y: Math.max(0, y - 8), animated: true });
-      }, () => {});
-    } catch (e) { /* layout not ready — ignore */ }
-  };
 
   // Coin ledger only: diamond-only transactions (call/gift
   // earnings) belong to My Income, not to the Wallet history.
@@ -205,7 +194,7 @@ export default function WalletScreen({ navigation }) {
 
   return (
     <View style={styles.bg}>
-      <ScrollView ref={scrollRef} contentContainerStyle={styles.wrap}>
+      <ScrollView contentContainerStyle={styles.wrap}>
         <View style={styles.header}>
           <TouchableOpacity onPress={goBack}>
             <Text style={styles.back}>←</Text>
@@ -239,7 +228,7 @@ export default function WalletScreen({ navigation }) {
 
         <View style={styles.rechargeHead}>
           <Text style={[styles.sectionTitle, styles.sectionTitleInline]}>Recharge</Text>
-          <TouchableOpacity style={styles.agentPill} onPress={scrollToAgents}>
+          <TouchableOpacity style={styles.agentPill} onPress={() => navigation.navigate('AgentsList')}>
             <Text style={styles.agentPillText}>🤝 Agent</Text>
           </TouchableOpacity>
         </View>
@@ -282,13 +271,9 @@ export default function WalletScreen({ navigation }) {
           </LinearGradient>
         </TouchableOpacity>
 
-        <View ref={agentRef} collapsable={false}>
+        <View>
           {agents !== null ? (
             <View>
-              <Text style={styles.sectionTitle}>🤝 Buy Coins from an Agent</Text>
-              <Text style={styles.agentNote}>
-                Pay the agent by cash or bKash, then share your Livo ID — the agent will send the coins to your account.
-              </Text>
               {agentsFailed ? (
                 <Text style={styles.empty}>Could not load coin agents — check your connection and try again.</Text>
               ) : agents.length === 0 ? (
@@ -323,7 +308,6 @@ const styles = StyleSheet.create({
   agentInfo: { flex: 1 },
   agentMeta: { color: THEME.dim, fontSize: 13, marginTop: 2 },
   agentName: { color: THEME.text, fontSize: 16, fontWeight: 'bold' },
-  agentNote: { color: THEME.dim, fontSize: 13, marginTop: 6 },
   agentPill: { backgroundColor: 'rgba(247,183,51,0.12)', borderColor: THEME.gold, borderRadius: 20, borderWidth: 1.5, paddingHorizontal: 14, paddingVertical: 7 },
   agentPillText: { color: THEME.gold, fontSize: 14, fontWeight: 'bold' },
   agentRate: { color: THEME.text, fontSize: 14, fontWeight: 'bold', marginTop: 4 },
@@ -338,8 +322,8 @@ const styles = StyleSheet.create({
   billIcon: { fontSize: 26 },
   billTitle: { color: THEME.text, fontSize: 20, fontWeight: 'bold' },
   billWrap: { padding: 16, paddingBottom: 32, paddingTop: 8 },
-  coinGrid: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', marginTop: 4 },
-  coinTile: { alignItems: 'center', backgroundColor: THEME.panel2, borderColor: THEME.panel2, borderRadius: 16, borderWidth: 2, marginBottom: 12, paddingVertical: 16, width: '31%' },
+  coinGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: 12, justifyContent: 'flex-start', marginTop: 4 },
+  coinTile: { alignItems: 'center', backgroundColor: THEME.panel2, borderColor: THEME.panel2, borderRadius: 16, borderWidth: 2, paddingVertical: 16, width: '30%' },
   coinTileSelected: { borderColor: THEME.gold },
   done: { color: COLORS.green, fontWeight: 'bold' },
   empty: { color: THEME.text, fontSize: 14, marginTop: 20, textAlign: 'center', width: '100%' },
