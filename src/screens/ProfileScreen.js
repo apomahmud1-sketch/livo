@@ -20,7 +20,8 @@ import React from 'react';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import * as Clipboard from 'expo-clipboard';
 import * as ImagePicker from 'expo-image-picker';
-import { Image, ScrollView, StyleSheet, Text, TextInput, TouchableOpacity, View } from 'react-native';
+import { BackHandler, Image, ScrollView, StyleSheet, Text, TextInput, TouchableOpacity, View } from 'react-native';
+import { useFocusEffect } from '@react-navigation/native';
 import { StatusBar } from 'expo-status-bar';
 import { THEME } from '../config';
 import { useAppConfig, resolveAppPage } from '../appConfig';
@@ -294,6 +295,28 @@ export default function ProfileScreen({ navigation }) {
 
   const parentOf = { badge: 'profile', gift: 'profile', edit: 'profile', lang: 'edit', chatprice: 'main', custompage: 'main' };
   const goBack = () => setView(parentOf[view] || 'main');
+
+  // ── Android back (2026-12-04) ────────────────────────────────────
+  // Sub-views (My Profile, Edit, Badge, …) are state, not routes —
+  // the native stack cannot pop them, and App.js's hardware-back
+  // handler would jump to the Home tab instead. While a sub-view is
+  // open, consume the system back button and go to the parent view
+  // (same pattern as MessagesScreen's Customer Service view).
+  // Registered via useFocusEffect so it runs before App.js's
+  // handler (BackHandler runs the most recently added listener
+  // first) and only while this tab is focused. On the main view
+  // no listener is registered, so App.js's tab-level back (first
+  // tab / double-press exit) runs as before.
+  useFocusEffect(
+    React.useCallback(() => {
+      if (view === 'main') return undefined;
+      const sub = BackHandler.addEventListener('hardwareBackPress', () => {
+        setView((v) => parentOf[v] || 'main');
+        return true;
+      });
+      return () => sub.remove();
+    }, [view]),
+  );
 
   const openBadge = (badge) => { setBadgeDetail(badge); setView('badge'); };
 
