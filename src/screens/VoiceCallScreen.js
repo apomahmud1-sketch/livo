@@ -8,13 +8,13 @@
 // VideoCallScreen renders this screen when route.params.audioOnly
 // is true; the video path is untouched.
 //
-// AUDIO: <LiveVideo audioOnly> joins the same Agora channel as a
+// AUDIO: <LiveVideo audioOnly> joins the same LiveKit room as a
 // video call (`livo-call-<hostId>`) with audio only — no camera
 // track published, no video subscribed, no video surface rendered.
 // The caller publishes mic only (role "host", same as the video
 // call screen). Token: LiveVideo fetches a fresh token from the
-// token server before joining (EXPO_PUBLIC_AGORA_TOKEN_SERVER_URL,
-// dev fallback EXPO_PUBLIC_AGORA_TOKEN) — see src/agora/LiveVideo.js.
+// VPS token server before joining (EXPO_PUBLIC_LIVEKIT_TOKEN_SERVER_URL,
+// dev fallback EXPO_PUBLIC_LIVEKIT_TOKEN) — see src/livekit/LiveVideo.js.
 // Signalling: same calls row as video — VideoCallScreen places the
 // row on entry (placeCall) and this screen closes it on End
 // (endCallRecord) with the voice rate; a real voice invite arrives
@@ -61,7 +61,7 @@ import LiveVideo, {
   leaveAgoraChannel,
   setAgoraMuted,
   setAgoraSpeakerphone,
-} from '../agora/LiveVideo';
+} from '../livekit/LiveVideo';
 // [F7] Voice changer — same pill/panel as video calls (see
 // VideoCallScreen). The preset is reset on end so it never leaks
 // into the next call.
@@ -112,6 +112,8 @@ export default function VoiceCallScreen({ route, navigation, callId: callIdProp,
   // The signed-in user's real username, for the full-screen gift
   // animation ("<name> sent"). Loaded once from their profiles row.
   const [senderName, setSenderName] = useState('');
+  // The signed-in user's id — the LiveKit participant identity.
+  const [myId, setMyId] = useState(null);
   useEffect(() => {
     let cancelled = false;
     (async () => {
@@ -121,6 +123,7 @@ export default function VoiceCallScreen({ route, navigation, callId: callIdProp,
         const sessionUser = await getSessionUser();
         const uid = sessionUser && sessionUser.id;
         if (!uid) return;
+        if (!cancelled) setMyId(uid);
         const { profile } = await fetchMyProfile(uid);
         if (!cancelled && profile && profile.username) setSenderName(profile.username);
       } catch (e) {
@@ -356,6 +359,7 @@ export default function VoiceCallScreen({ route, navigation, callId: callIdProp,
       <LiveVideo
         channel={buildChannelName(host.id)}
         role="host"
+        identity={myId}
         audioOnly
         style={styles.audioStatus}
         onRemoteJoin={() => setConnected(true)}
