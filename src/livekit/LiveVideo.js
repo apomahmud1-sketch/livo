@@ -65,6 +65,9 @@ import { StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import { requestCallPermissions } from '../permissions';
 import { supabase } from '../supabase/client';
 import { COLORS } from '../config';
+// Web-global polyfills (DOMException) — imported first so they are
+// defined before any LiveKit module loads. See livekit/polyfills.js.
+import './polyfills';
 
 // ── LiveKit server ─────────────────────────────────────────────
 // WSS URL (public). The token server URL can be overridden with
@@ -106,8 +109,27 @@ function logLiveDiag(stage, detail) {
 
 // ── Lazy load of the native modules ────────────────────────────
 // @livekit/react-native only works in a dev build / EAS build.
-// Expo Go cannot load custom native modules, so we require them
-// lazily and show a clear message instead of crashing.
+// Expo Go cannot load custom native modules, so we load them lazily
+// and show a clear message instead of crashing.
+//
+// 2026-12-04 HARDENING: the three packages used to be loaded with
+// lazy `require('package-name')` calls here. On 2026-12-03 23:19
+// SGT a production phone crashed with the FATAL error `Requiring
+// unknown module "undefined"` from inside this function — Metro's
+// `require()` was handed an undefined module id, i.e. the bundle's
+// dependency map did not contain the package at that slot — and
+// the try/catch around the requires did not stop it becoming
+// fatal. The packages are now loaded through
+// ./livekitModules.js, which imports them STATICALLY: a package
+// that cannot be resolved fails the BUILD (and the OTA publish)
+// instead of crashing a user's phone. The wrapper is required by
+// relative path (always in the bundle graph) and only from here,
+// inside this try/catch. registerGlobals() gets its own try/catch
+// too — its polyfill requires (promise.allsettled, array.at) are
+// the most fragile step. And every caller of loadLiveKit() also
+// guards the call, so a throw here can never become an unhandled
+// rejection or a render crash — it degrades to the honest
+// "LiveKit is not available" state.
 let LiveKitClient = null;
 let LiveKitRN = null;
 let LiveKitWebRTC = null;
@@ -119,41 +141,39 @@ function loadLiveKit() {
     return LiveKitClient && LiveKitRN && LiveKitWebRTC ? { LiveKitClient, LiveKitRN, LiveKitWebRTC } : null;
   }
   try {
-    // livekit-client references DOMException (and other Web globals)
-    // at module load, but Hermes does not define them. Define a
-    // minimal DOMException FIRST — @livekit/react-native also ships
-    // this polyfill, but it only runs when THAT module is imported,
-    // and livekit-client must load after it. (2026-12-03: requiring
-    // livekit-client first crashed the Go Live screen with
-    // "ReferenceError: Property 'DOMException' doesn't exist".)
-    if (typeof global.DOMException === 'undefined') {
-      class PolyfillDOMException extends Error {
-        constructor(message = '', name) {
-          super(message);
-          this.message = message;
-          this.name = name || 'Error';
-          this.code = 0;
-          Object.setPrototypeOf(this, PolyfillDOMException.prototype);
-        }
-      }
-      global.DOMException = PolyfillDOMException;
+    // Static-import wrapper (relative require — always in the
+    // bundle graph). Its import order is: polyfills, then
+    // @livekit/react-native, then livekit-client, then the webrtc
+    // fork — so DOMException exists before livekit-client loads.
+    // eslint-disable-next-line global-require
+    const mods = require('./livekitModules');
+    LiveKitRN = mods.LiveKitRN;
+    LiveKitClient = mods.LiveKitClient;
+    LiveKitWebRTC = mods.LiveKitWebRTC;
+    if (!LiveKitRN || !LiveKitClient || !LiveKitWebRTC) {
+      throw new Error('LiveKit modules did not load');
     }
-    // Require @livekit/react-native FIRST: its top-level imports run
-    // the automatic polyfills (DOMException, TextEncoder/Decoder,
-    // well-known symbols, web streams) before livekit-client loads.
-    // eslint-disable-next-line global-require
-    LiveKitRN = require('@livekit/react-native');
-    // eslint-disable-next-line global-require
-    LiveKitClient = require('livekit-client');
-    // eslint-disable-next-line global-require
-    LiveKitWebRTC = require('@livekit/react-native-webrtc');
     if (!globalsRegistered) {
-      LiveKitRN.registerGlobals();
-      globalsRegistered = true;
+      try {
+        LiveKitRN.registerGlobals();
+        globalsRegistered = true;
+      } catch (e) {
+        // registerGlobals runs third-party polyfill requires; a
+        // failure there must not crash Live — treat the engine as
+        // unavailable and show the honest error state.
+        lkLoadFailed = true;
+        LiveKitClient = null;
+        LiveKitRN = null;
+        LiveKitWebRTC = null;
+        return null;
+      }
     }
     return { LiveKitClient, LiveKitRN, LiveKitWebRTC };
   } catch (e) {
     lkLoadFailed = true;
+    LiveKitClient = null;
+    LiveKitRN = null;
+    LiveKitWebRTC = null;
     return null;
   }
 }
@@ -300,7 +320,12 @@ function videoCaptureOptions() {
 // session (no-op when the session has not started yet — the join
 // applies it after startAudioSession).
 async function applySpeakerPreference() {
-  const libs = loadLiveKit();
+  let libs = null;
+  try {
+    libs = loadLiveKit();
+  } catch (e) {
+    return;
+  }
   if (!libs || !audioSessionStarted) return;
   try {
     await libs.LiveKitRN.AudioSession.selectAudioOutput(speakerOn ? 'speaker' : 'earpiece');
@@ -321,7 +346,12 @@ export async function startLocalPreview({ role = 'host', audioOnly = false } = {
   if (audioOnly) return false;
   if (previewTrack) return true;
   if (previewStarting) return false;
-  const libs = loadLiveKit();
+  let libs = null;
+  try {
+    libs = loadLiveKit();
+  } catch (e) {
+    return false;
+  }
   if (!libs) return false;
   previewStarting = true;
   try {
@@ -362,7 +392,12 @@ export async function leaveLiveKitRoom() {
   }
   if (audioSessionStarted) {
     audioSessionStarted = false;
-    const libs = loadLiveKit();
+    let libs = null;
+    try {
+      libs = loadLiveKit();
+    } catch (e) {
+      libs = null;
+    }
     if (libs) {
       try {
         await libs.LiveKitRN.AudioSession.stopAudioSession();
@@ -417,7 +452,12 @@ export const setAgoraCameraEnabled = setLiveKitCameraEnabled;
 /** Switch between the front and back cameras. */
 export async function switchLiveKitCamera() {
   facingMode = facingMode === 'user' ? 'environment' : 'user';
-  const libs = loadLiveKit();
+  let libs = null;
+  try {
+    libs = loadLiveKit();
+  } catch (e) {
+    libs = null;
+  }
   const cameraSource = libs ? libs.LiveKitClient.Track.Source.Camera : 'camera';
   const track =
     activeRoom &&
@@ -508,7 +548,7 @@ export const setAgoraBeauty = setLiveKitBeauty;
 // full-screen, with the local preview as a small picture-in-picture
 // for the host. While nobody else is in the room it shows a
 // "waiting" state instead of a fake video.
-export default function LiveVideo({
+function LiveVideoInner({
   channel,
   token,
   role = 'audience',
@@ -590,7 +630,12 @@ export default function LiveVideo({
   }, []);
 
   React.useEffect(() => {
-    const libs = loadLiveKit();
+    let libs = null;
+    try {
+      libs = loadLiveKit();
+    } catch (e) {
+      libs = null;
+    }
     if (!libs) {
       setStatus('error');
       setError('LiveKit is not available in this build. Use a dev build / EAS build — it does not work in Expo Go.');
@@ -909,7 +954,12 @@ export default function LiveVideo({
     // themselves and can tap retry. Without a running preview
     // (audience, voice call, or the preview never started) fall
     // through to the plain error box below.
-    const libs = loadLiveKit();
+    let libs = null;
+    try {
+      libs = loadLiveKit();
+    } catch (e) {
+      libs = null;
+    }
     const RTCView = libs && libs.LiveKitWebRTC ? libs.LiveKitWebRTC.RTCView : null;
     const previewStreamUrl =
       previewTrackState && previewTrackState.mediaStream ? previewTrackState.mediaStream.toURL() : null;
@@ -960,7 +1010,12 @@ export default function LiveVideo({
     );
   }
 
-  const libs = loadLiveKit();
+  let libs = null;
+  try {
+    libs = loadLiveKit();
+  } catch (e) {
+    libs = null;
+  }
   const VideoTrack = libs && libs.LiveKitRN ? libs.LiveKitRN.VideoTrack : null;
   const RTCView = libs && libs.LiveKitWebRTC ? libs.LiveKitWebRTC.RTCView : null;
   if (!VideoTrack || !RTCView) {
@@ -1043,6 +1098,56 @@ export default function LiveVideo({
         </View>
       ) : null}
     </View>
+  );
+}
+
+// ── Error boundary ─────────────────────────────────────────────
+// 2026-12-04: a LiveKit load failure once became a FATAL crash
+// ("Requiring unknown module") because a throw during <LiveVideo>
+// rendering had no boundary to catch it. This boundary turns ANY
+// render error in the live view into the same honest error box
+// the component already shows, with a retry — the app stays alive
+// instead of closing.
+class LiveVideoErrorBoundary extends React.Component {
+  constructor(props) {
+    super(props);
+    this.state = { hasError: false, message: '' };
+  }
+
+  static getDerivedStateFromError(error) {
+    return { hasError: true, message: (error && error.message) || 'Live video could not start.' };
+  }
+
+  componentDidCatch(error) {
+    logLiveDiag('render_error', (error && error.message) || 'render error');
+  }
+
+  render() {
+    if (this.state.hasError) {
+      return (
+        <View style={[styles.box, this.props.style]}>
+          <Text style={styles.emoji}>⚠️</Text>
+          <Text style={styles.title}>Live video could not start</Text>
+          <Text style={styles.text}>{this.state.message}</Text>
+          <TouchableOpacity
+            style={styles.retryBtn}
+            onPress={() => this.setState({ hasError: false, message: '' })}
+            activeOpacity={0.85}
+          >
+            <Text style={styles.retryBtnText}>↻ Try again</Text>
+          </TouchableOpacity>
+        </View>
+      );
+    }
+    return this.props.children;
+  }
+}
+
+export default function LiveVideo(props) {
+  return (
+    <LiveVideoErrorBoundary style={props.style}>
+      <LiveVideoInner {...props} />
+    </LiveVideoErrorBoundary>
   );
 }
 
