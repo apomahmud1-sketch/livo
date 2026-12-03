@@ -53,12 +53,11 @@ import LiveVideo, {
   agoraUidForUser,
   getAgoraEngine,
   leaveAgoraChannel,
-  setAgoraBeauty,
   setAgoraCameraEnabled,
   setAgoraMuted,
   setAgoraSpeakerphone,
   switchAgoraCamera,
-} from '../agora/LiveVideo';
+} from '../livekit/LiveVideo';
 import { fetchSessionEarnings } from '../supabase/wallet';
 import { blockRoomUser, fetchRoomBlocks, getMyHostRow, setHostOfflineByHostId, setHostOnline, setLiveChatDisabled, startHostHeartbeat, stopHostHeartbeat, unblockRoomUser } from '../supabase/host';
 import DailyGiftRank from '../components/DailyGiftRank';
@@ -87,10 +86,10 @@ import { VOICE_PRESETS, applyVoicePreset, getVoicePresetLabel, resetVoicePreset 
 // An OUTGOING call (not asHost, not isCallee) starts in 'calling'
 // at once and rings the host immediately — the caller no longer
 // sees their own incoming screen and taps Accept first.
-// Real video: <LiveVideo> joins the Agora channel
+// Real video: <LiveVideo> joins the LiveKit room
 // `livo-call-<hostId>` when the call is accepted, fetching a fresh
-// token from the token server first (EXPO_PUBLIC_AGORA_TOKEN_SERVER_URL,
-// dev fallback EXPO_PUBLIC_AGORA_TOKEN) — see src/agora/LiveVideo.js.
+// token from the VPS token server first (EXPO_PUBLIC_LIVEKIT_TOKEN_SERVER_URL,
+// dev fallback EXPO_PUBLIC_LIVEKIT_TOKEN) — see src/livekit/LiveVideo.js.
 // Signalling: the caller inserts a ringing row in the calls table
 // on entry (placeCall); the callee arrives here via
 // useIncomingCallListener with { callId, isCallee, caller } and the
@@ -1059,9 +1058,11 @@ export default function VideoCallScreen({ route, navigation }) {
     showToast(next ? 'Speaker on' : 'Speaker off');
   };
 
+  // Beauty filter: LiveKit has no beauty filter — setAgoraBeauty
+  // is a no-op, so the button says so honestly instead of
+  // pretending the filter is on.
   const toggleBeauty = () => {
-    setBeauty(!beauty);
-    setAgoraBeauty(!beauty);
+    showToast('Beauty filter is not available on the new call engine yet.');
   };
 
   // [F5] Expensive gifts (>= EXPENSIVE_GIFT_MIN_COINS) play the
@@ -1174,6 +1175,7 @@ export default function VideoCallScreen({ route, navigation }) {
       <LiveVideo
         channel={buildChannelName(host.id)}
         role="host"
+        identity={myId}
         style={styles.video}
         showLiveChip={false}
         // [Pre-live] The host's token fetch + join wait for the
@@ -1505,7 +1507,6 @@ export default function VideoCallScreen({ route, navigation }) {
             style={[styles.moreBtn, beauty && styles.moreBtnOn]}
             onPress={() => {
               toggleBeauty();
-              showToast(!beauty ? 'Beauty on' : 'Beauty off');
             }}
             activeOpacity={0.85}
           >
@@ -1513,7 +1514,7 @@ export default function VideoCallScreen({ route, navigation }) {
           </TouchableOpacity>
         </View>
         {/* [F7] Voice label added to the existing hint line. */}
-        <Text style={styles.hint}>Beauty {beauty ? 'on' : 'off'} · Mic {muted ? 'muted' : 'on'} · Voice {getVoicePresetLabel(voicePreset)} · Live video via Agora</Text>
+        <Text style={styles.hint}>Mic {muted ? 'muted' : 'on'} · Voice {getVoicePresetLabel(voicePreset)} · Live video via LiveKit</Text>
         {/* [/F7] */}
       </View>
       ) : preLive ? (
