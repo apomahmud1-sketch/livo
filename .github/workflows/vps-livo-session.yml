@@ -1,0 +1,33 @@
+name: VPS Livo Session Inject
+
+# Inject a Supabase test session into the Livo debug APK's AsyncStorage
+# (SQLite RKStorage) on the redroid emulator, then relaunch the app.
+# Manual only. The session comes from the LIVO_TEST_SESSION repo secret
+# (masked by GitHub in all logs). Delete the secret after the test.
+on:
+  workflow_dispatch:
+
+jobs:
+  inject:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Set up SSH key
+        run: |
+          mkdir -p ~/.ssh
+          printf '%s' "${{ secrets.VPS_SSH_KEY }}" > ~/.ssh/vps_key
+          chmod 600 ~/.ssh/vps_key
+      - name: Write session to VPS and inject into RKStorage
+        run: |
+          if [ -z "${{ secrets.LIVO_TEST_SESSION }}" ]; then echo 'LIVO_TEST_SESSION secret is not set — set it first, then re-run.'; exit 1; fi
+          printf '%s' "${{ secrets.LIVO_TEST_SESSION }}" | ssh -i ~/.ssh/vps_key -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null -o BatchMode=yes -o ConnectTimeout=30 root@13.140.253.247 'cat > /root/livo-test-session.json; chmod 600 /root/livo-test-session.json; echo session written; wc -c /root/livo-test-session.json'
+          ssh -i ~/.ssh/vps_key -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null -o BatchMode=yes -o ConnectTimeout=30 root@13.140.253.247 'docker exec redroid am force-stop com.livo.app; docker cp redroid:/data/data/com.livo.app/databases/RKStorage /tmp/RKStorage; python3 <<PYEOF
+          import json, sqlite3
+          sess = open("/root/livo-test-session.json").read()
+          key = "sb-wpqtynqtbmcwsoscnyih-auth-token"
+          c = sqlite3.connect("/tmp/RKStorage")
+          c.execute("delete from catalystLocalStorage where key = ?", (key,))
+          c.execute("insert into catalystLocalStorage (key, value) values (?, ?)", (key, sess))
+          c.commit()
+          print("rows now:", c.execute("select key, length(value) from catalystLocalStorage").fetchall())
+          PYEOF
+          docker cp /tmp/RKStorage redroid:/data/data/com.livo.app/databases/RKStorage; docker exec redroid chown 10080:10080 /data/data/com.livo.app/databases/RKStorage; docker exec redroid chmod 660 /data/data/com.livo.app/databases/RKStorage; docker exec redroid am start -n com.livo.app/.MainActivity; sleep 10; docker exec redroid screencap -p /data/local/tmp/shot3.png; docker cp redroid:/data/local/tmp/shot3.png /tmp/shot3.png; convert /tmp/shot3.png -resize 360x640 -quality 70 /tmp/shot3_small.jpg; echo SHOT-BEGIN; base64 -w 0 /tmp/shot3_small.jpg; echo SHOT-END'
