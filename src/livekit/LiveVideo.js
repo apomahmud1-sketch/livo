@@ -119,10 +119,32 @@ function loadLiveKit() {
     return LiveKitClient && LiveKitRN && LiveKitWebRTC ? { LiveKitClient, LiveKitRN, LiveKitWebRTC } : null;
   }
   try {
-    // eslint-disable-next-line global-require
-    LiveKitClient = require('livekit-client');
+    // livekit-client references DOMException (and other Web globals)
+    // at module load, but Hermes does not define them. Define a
+    // minimal DOMException FIRST — @livekit/react-native also ships
+    // this polyfill, but it only runs when THAT module is imported,
+    // and livekit-client must load after it. (2026-12-03: requiring
+    // livekit-client first crashed the Go Live screen with
+    // "ReferenceError: Property 'DOMException' doesn't exist".)
+    if (typeof global.DOMException === 'undefined') {
+      class PolyfillDOMException extends Error {
+        constructor(message = '', name) {
+          super(message);
+          this.message = message;
+          this.name = name || 'Error';
+          this.code = 0;
+          Object.setPrototypeOf(this, PolyfillDOMException.prototype);
+        }
+      }
+      global.DOMException = PolyfillDOMException;
+    }
+    // Require @livekit/react-native FIRST: its top-level imports run
+    // the automatic polyfills (DOMException, TextEncoder/Decoder,
+    // well-known symbols, web streams) before livekit-client loads.
     // eslint-disable-next-line global-require
     LiveKitRN = require('@livekit/react-native');
+    // eslint-disable-next-line global-require
+    LiveKitClient = require('livekit-client');
     // eslint-disable-next-line global-require
     LiveKitWebRTC = require('@livekit/react-native-webrtc');
     if (!globalsRegistered) {
