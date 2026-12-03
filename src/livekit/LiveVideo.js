@@ -64,7 +64,6 @@ import React from 'react';
 import { StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import { requestCallPermissions } from '../permissions';
 import { supabase } from '../supabase/client';
-import { deviceId } from '../utils/deviceId';
 import { COLORS } from '../config';
 
 // ── LiveKit server ─────────────────────────────────────────────
@@ -536,10 +535,15 @@ export default function LiveVideo({
     onTokenRenewalFailed,
   };
   // The identity this mount joins with: the auth UUID for a host,
-  // or a stable viewer identity for an audience member whose
-  // session has not loaded yet.
-  const effectiveIdentity =
-    identity || (role === 'host' ? null : `viewer-${deviceId || 'anon'}`);
+  // or a stable per-mount viewer identity for an audience member
+  // whose session has not loaded yet. The viewer identity need
+  // not be stable across mounts — the host never matches a viewer
+  // by identity — but it must not change on every render, or the
+  // join effect would re-run in a loop.
+  const [viewerIdentity] = React.useState(
+    () => `viewer-${Math.random().toString(36).slice(2, 10)}${Date.now().toString(36)}`,
+  );
+  const effectiveIdentity = identity || (role === 'host' ? null : viewerIdentity);
 
   // Retry after a failed join: clear the error and re-run the
   // join effect.
