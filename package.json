@@ -1,5 +1,7 @@
 {
   "dependencies": {
+    "@livekit/react-native": "^3.0.0",
+    "@livekit/react-native-webrtc": "^144.2.0",
     "@react-native-async-storage/async-storage": "1.23.1",
     "@react-native-google-signin/google-signin": "13.2.0",
     "@react-navigation/bottom-tabs": "^6.6.1",
@@ -21,6 +23,7 @@
     "expo-updates": "~0.27.5",
     "expo-video": "~2.0.6",
     "expo-web-browser": "~14.0.2",
+    "livekit-client": "^2.20.0",
     "lottie-react-native": "7.2.2",
     "lucide-react-native": "^1.77.0",
     "react": "18.3.1",
