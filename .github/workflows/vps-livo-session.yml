@@ -32,4 +32,9 @@ jobs:
           c.commit()
           print("rows now:", c.execute("select key, length(value) from catalystLocalStorage").fetchall())
           PYEOF
-          docker cp /tmp/RKStorage redroid:/data/data/com.livo.app/databases/RKStorage; docker exec redroid chown 10080:10080 /data/data/com.livo.app/databases/RKStorage; docker exec redroid chmod 660 /data/data/com.livo.app/databases/RKStorage; docker exec redroid am start -n com.livo.app/.MainActivity; sleep 10; docker exec redroid screencap -p /data/local/tmp/shot3.png; docker cp redroid:/data/local/tmp/shot3.png /tmp/shot3.png; convert /tmp/shot3.png -resize 360x640 -quality 70 /tmp/shot3_small.jpg; echo SHOT-BEGIN; base64 -w 0 /tmp/shot3_small.jpg; echo SHOT-END'
+          # NOTE (2026-12-06): chown MUST use --reference, not a hardcoded
+          # UID. The app's UID changes across reinstalls (was 10080 on
+          # 2026-12-03, is u0_a83/10083 now); a wrong owner makes the app
+          # unable to read RKStorage, so it recreates the DB and the
+          # injected session is silently lost (Login screen).
+          docker cp /tmp/RKStorage redroid:/data/data/com.livo.app/databases/RKStorage; docker exec redroid chown --reference=/data/data/com.livo.app /data/data/com.livo.app/databases/RKStorage; docker exec redroid chmod 660 /data/data/com.livo.app/databases/RKStorage; docker exec redroid am start -n com.livo.app/.MainActivity; sleep 10; docker exec redroid screencap -p /data/local/tmp/shot3.png; docker cp redroid:/data/local/tmp/shot3.png /tmp/shot3.png; convert /tmp/shot3.png -resize 360x640 -quality 70 /tmp/shot3_small.jpg; echo SHOT-BEGIN; base64 -w 0 /tmp/shot3_small.jpg; echo SHOT-END'
