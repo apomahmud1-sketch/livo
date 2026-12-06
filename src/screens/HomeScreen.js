@@ -269,6 +269,10 @@ export default function HomeScreen({ navigation }) {
   const listHeader = (
     <View>
       {homeHeaderOrder.map((id) => renderHomeBlock(id))}
+      {/* Games banner — Ludo vs bots, free play, no coins. */}
+      <TouchableOpacity onPress={() => navigation.navigate('Ludo')} activeOpacity={0.85} style={styles.gamesBanner}>
+        <Text style={styles.gamesBannerTxt}>🎲 Play Ludo — free game vs bots, no coins needed</Text>
+      </TouchableOpacity>
       {/* Live Hosts section header — hidden with the grid. */}
       {showLiveHosts ? (
         <View style={styles.sectionHead}>
@@ -404,6 +408,9 @@ const makeStyles = (t) => StyleSheet.create({
   // Rewards banner (App Builder `home:rewards`) — gold, like the panel preview.
   rewardsBanner: { backgroundColor: t.gold, borderRadius: 12, marginHorizontal: 14, marginTop: 10, paddingHorizontal: 14, paddingVertical: 10 },
   rewardsBannerTxt: { color: '#3b2a00', fontSize: 13, fontWeight: '800' },
+  // Games banner — white card, mint border, opens Ludo (free play).
+  gamesBanner: { backgroundColor: '#ffffff', borderColor: '#a7f3d0', borderRadius: 12, borderWidth: 1, marginHorizontal: 14, marginTop: 10, paddingHorizontal: 14, paddingVertical: 11 },
+  gamesBannerTxt: { color: '#065f46', fontSize: 13, fontWeight: '800' },
   heroTitle: { color: '#fff', fontSize: 20, fontWeight: '900', textShadowColor: 'rgba(0,0,0,0.35)', textShadowOffset: { width: 0, height: 2 }, textShadowRadius: 10 },
   heroSub: { color: '#fff', fontSize: 13.5, fontWeight: '700', marginTop: 4 },
   startMatchBtn: { alignSelf: 'flex-start', borderRadius: 999, marginTop: 12, minHeight: 40, paddingHorizontal: 17, paddingVertical: 9 },
