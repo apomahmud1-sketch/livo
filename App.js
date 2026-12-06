@@ -37,6 +37,7 @@ import AgentPortalScreen from './src/screens/AgentPortalScreen'; // [Agent] Coin
 import MyIncomeScreen from './src/screens/MyIncomeScreen'; // [Wallet] Host Diamond earnings + withdraw
 import AgentDetailScreen from './src/screens/AgentDetailScreen'; // [Wallet] Agent detail inside the app
 import AgentsListScreen from './src/screens/AgentsListScreen'; // [Wallet] All coin agents list
+import LudoScreen from './src/screens/LudoScreen'; // [Games] Ludo vs bots — free play, no coins
 
 // AuthContext (2026-11-23): the gate in Root() holds the session in
 // MEMORY (from the SIGNED_IN / INITIAL_SESSION event). Screens must
@@ -570,6 +571,7 @@ function Root() {
             <Stack.Screen name="Rewards" component={RewardsScreen} />
             <Stack.Screen name="Tasks" component={TasksScreen} />
             <Stack.Screen name="AgentPortal" component={AgentPortalScreen} />
+            <Stack.Screen name="Ludo" component={LudoScreen} />
             <Stack.Screen name="Legal" component={LegalScreen} />
           </>
         ) : (
