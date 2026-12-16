@@ -1,0 +1,371 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title id="docTitle">Livo</title>
+<meta property="og:title" content="Livo">
+<meta property="og:description" content="You're invited to join Livo as a host.">
+<meta property="og:type" content="website">
+<style>
+  :root {
+    --page-bg: #f2fbf5;
+    --card-bg: #ffffff;
+    --title: #0a7a4d;
+    --text: #10231a;
+    --btn-bg: #10b981;
+    --btn-text: #ffffff;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; background: var(--page-bg); color: var(--text); min-height: 100vh; display: flex; align-items: center; justify-content: center; padding: 16px; }
+  .card { background: var(--card-bg); border-radius: 16px; box-shadow: 0 4px 24px rgba(0,0,0,.08); max-width: 480px; width: 100%; padding: 28px 24px; }
+  h1 { margin: 0 0 8px; font-size: 22px; color: var(--title); }
+  h1 .logo { color: var(--btn-bg); }
+  p { line-height: 1.55; margin: 10px 0; }
+  ol { line-height: 1.6; padding-left: 22px; }
+  ol li { margin: 6px 0; }
+  button { display: block; width: 100%; margin-top: 18px; padding: 14px; font-size: 17px; font-weight: 700; color: var(--btn-text); background: var(--btn-bg); border: 0; border-radius: 12px; cursor: pointer; }
+  button:disabled { opacity: .55; cursor: default; }
+  .note { font-size: 13px; color: var(--text); opacity: .72; }
+  .spinner { width: 44px; height: 44px; margin: 18px auto; border: 5px solid color-mix(in srgb, var(--text) 15%, transparent); border-top-color: var(--btn-bg); border-radius: 50%; animation: spin 1s linear infinite; }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  .center { text-align: center; }
+  .error-box { background: #fdecea; border: 1px solid #f5c6c0; color: #7a1f16; border-radius: 12px; padding: 14px; }
+  .wait-box { background: color-mix(in srgb, var(--btn-bg) 10%, transparent); border: 1px solid color-mix(in srgb, var(--btn-bg) 35%, transparent); border-radius: 12px; padding: 14px; }
+  #headerImg { display: block; width: 100%; max-height: 180px; object-fit: cover; border-radius: 12px; margin-bottom: 14px; }
+  .step-img { display: block; width: 100%; max-width: 100%; max-height: 180px; object-fit: cover; border-radius: 10px; margin-top: 8px; }
+</style>
+</head>
+<body>
+<div class="card">
+  <img id="headerImg" alt="" hidden>
+  <h1 id="pageTitle"><span class="logo">Livo</span> Host Verification</h1>
+
+  <div id="loading"><p id="loadingText">Checking your verification link…</p></div>
+
+  <div id="invalid" hidden>
+    <div class="error-box"><p style="margin:0"><b id="invalidTitle">This verification link is no longer valid.</b></p>
+    <p id="invalidSubtitle" style="margin:8px 0 0">It may have expired, already been used, or been cancelled. Please ask Livo for a new link.</p></div>
+  </div>
+
+  <div id="recording" hidden>
+    <div class="center">
+      <div class="spinner" aria-hidden="true"></div>
+      <p><b id="recordingTitle">Recording your verification video…</b></p>
+      <p id="recordingSubtitle">Please look at the camera.</p>
+    </div>
+  </div>
+
+  <div id="done" hidden>
+    <p><b id="doneTitle">Done — video sent for verification.</b></p>
+    <p id="doneSubtitle">Thank you! You can close this page now.</p>
+  </div>
+
+  <div id="error" hidden>
+    <div class="error-box"><p id="errorText" style="margin:0"></p></div>
+    <button id="retryBtn" type="button">Try again</button>
+  </div>
+</div>
+
+<script>
+(function () {
+  // Fallback texts = the texts the page shipped with. The live content
+  // (edited by the owner in the panel) is fetched from /verify/content
+  // and overrides these; when the fetch fails the page still reads
+  // exactly as before. No countdown is shown anywhere.
+  var DEFAULTS = {
+    title: "Livo Host Verification",
+    greeting: "Hello, {name}.",
+    intro: "Livo needs to check that you are the person behind this host account.",
+    stepsHeading: "What will happen:",
+    steps: [
+      { text: "Your browser will ask for camera permission — tap **Allow**.", imageUrl: "" },
+      { text: "Your phone's front camera will record a **10-second video** right away. Please look at the camera and say your name and your Livo ID.", imageUrl: "" },
+      { text: "The video is sent to Livo for verification. That is all — the video is used only for host verification.", imageUrl: "" }
+    ],
+    headerImageUrl: "",
+    buttonLabel: "Start verification",
+    footerNote: "Your camera's green light will be on while recording.",
+    allowCameraText: "Please allow the camera — your 10-second verification video will record right away.",
+    pushNote: "Allow notifications so we can let you know when your verification starts.",
+    startNotificationTitle: "Verification starting",
+    startNotificationText: "Please allow camera access to record your 10-second verification video.",
+    permissionDeniedTitle: "Camera permission needed",
+    permissionDeniedText: "Livo needs your camera to record the verification video. Tap Try again to allow the camera, or reopen the link.",
+    loadingText: "Checking your verification link…",
+    recordingTitle: "Recording your verification video…",
+    recordingSubtitle: "Please look at the camera.",
+    doneTitle: "Done — video sent for verification.",
+    doneSubtitle: "Thank you! You can close this page now.",
+    invalidTitle: "This verification link is no longer valid.",
+    invalidSubtitle: "It may have expired, already been used, or been cancelled. Please ask Livo for a new link.",
+    tryAgainLabel: "Try again",
+    expiredTitle: "This verification link has expired.",
+    expiredSubtitle: "The link is only valid for 7 days. Please ask Livo for a new link.",
+    revokedTitle: "This verification link was cancelled.",
+    revokedSubtitle: "Please ask Livo for a new link.",
+    alreadyRecordedTitle: "This verification link was already used.",
+    alreadyRecordedSubtitle: "The verification video was already sent. Please ask Livo if you need a new link.",
+    closedTitle: "This verification link is closed.",
+    closedSubtitle: "This host was already verified or rejected. Please ask Livo for a new link.",
+    cameraDeniedText: "Camera access was not allowed. Please tap Try again and allow camera access so we can record your verification video.",
+    cameraNotFoundText: "No camera was found on this device. Please try a phone with a front camera.",
+    cameraUnsupportedText: "This browser cannot access the camera. Please open this link in Chrome or Safari on your phone.",
+    uploadFailedText: "The video could not be sent. Please tap Try again.",
+    uploadFailedOfflineText: "The video could not be sent. Please check your connection and tap Try again.",
+    themeId: "default",
+    customThemes: []
+  };
+
+  // Preset themes (same definitions as the panel). Custom themes come
+  // with the content document; an unknown theme id falls back to default.
+  var PRESETS = {
+    "default": { pageBg: "#f2fbf5", cardBg: "#ffffff", titleColor: "#0a7a4d", textColor: "#10231a", buttonBg: "#10b981", buttonText: "#ffffff" },
+    "dark": { pageBg: "#0b1410", cardBg: "#16241c", titleColor: "#34d399", textColor: "#e6f2eb", buttonBg: "#10b981", buttonText: "#ffffff" },
+    "mint": { pageBg: "#d9f5e5", cardBg: "#ffffff", titleColor: "#047857", textColor: "#0c2b1d", buttonBg: "#059669", buttonText: "#ffffff" }
+  };
+
+  var content = DEFAULTS;
+  var hostName = "host";
+
+  var parts = location.pathname.split("/").filter(Boolean);
+  var token = parts.length ? parts[parts.length - 1] : "";
+
+  var el = function (id) { return document.getElementById(id); };
+  function show(id) {
+    ["loading", "invalid", "recording", "done", "error"].forEach(function (x) {
+      el(x).hidden = x !== id;
+    });
+  }
+  function showError(msg) {
+    el("errorText").textContent = msg;
+    show("error");
+  }
+
+  function textOf(v, fallback) {
+    return typeof v === "string" && v ? v : fallback;
+  }
+  function normalizeSteps(steps) {
+    if (!Array.isArray(steps)) return DEFAULTS.steps;
+    return steps.map(function (st) {
+      if (typeof st === "string") return { text: st, imageUrl: "" };
+      return { text: typeof st.text === "string" ? st.text : "", imageUrl: typeof st.imageUrl === "string" ? st.imageUrl : "" };
+    }).filter(function (st) { return st.text; });
+  }
+  function normalize(doc) {
+    var c = {};
+    Object.keys(DEFAULTS).forEach(function (k) { c[k] = doc && doc[k] !== undefined ? doc[k] : DEFAULTS[k]; });
+    c.steps = normalizeSteps(doc && doc.steps);
+    if (!Array.isArray(c.customThemes)) c.customThemes = [];
+    return c;
+  }
+
+  function resolveTheme(c) {
+    var id = c.themeId || "default";
+    if (PRESETS[id]) return PRESETS[id];
+    for (var i = 0; i < (c.customThemes || []).length; i++) {
+      if (c.customThemes[i].id === id && c.customThemes[i].colors) return c.customThemes[i].colors;
+    }
+    return PRESETS["default"];
+  }
+  function applyTheme(c) {
+    var t = resolveTheme(c);
+    var r = document.documentElement.style;
+    r.setProperty("--page-bg", t.pageBg || PRESETS["default"].pageBg);
+    r.setProperty("--card-bg", t.cardBg || PRESETS["default"].cardBg);
+    r.setProperty("--title", t.titleColor || PRESETS["default"].titleColor);
+    r.setProperty("--text", t.textColor || PRESETS["default"].textColor);
+    r.setProperty("--btn-bg", t.buttonBg || PRESETS["default"].buttonBg);
+    r.setProperty("--btn-text", t.buttonText || PRESETS["default"].buttonText);
+  }
+
+  function renderTitle(title) {
+    var h1 = el("pageTitle");
+    h1.innerHTML = "";
+    var words = String(title || "").split(" ").filter(Boolean);
+    var first = document.createElement("span");
+    first.className = "logo";
+    first.textContent = words.shift() || "Livo";
+    h1.appendChild(first);
+    if (words.length) h1.appendChild(document.createTextNode(" " + words.join(" ")));
+    document.title = String(title || "Livo Host Verification");
+  }
+  function applyContent(c) {
+    content = normalize(c);
+    applyTheme(content);
+    renderTitle(textOf(content.title, DEFAULTS.title));
+    el("loadingText").textContent = textOf(content.loadingText, DEFAULTS.loadingText);
+    el("recordingTitle").textContent = textOf(content.recordingTitle, DEFAULTS.recordingTitle);
+    el("recordingSubtitle").textContent = textOf(content.recordingSubtitle, DEFAULTS.recordingSubtitle);
+    el("doneTitle").textContent = textOf(content.doneTitle, DEFAULTS.doneTitle);
+    el("doneSubtitle").textContent = textOf(content.doneSubtitle, DEFAULTS.doneSubtitle);
+    el("retryBtn").textContent = textOf(content.tryAgainLabel, DEFAULTS.tryAgainLabel);
+    var header = el("headerImg");
+    if (content.headerImageUrl) { header.src = content.headerImageUrl; header.hidden = false; }
+    else { header.removeAttribute("src"); header.hidden = true; }
+  }
+
+  var ERROR_TEXTS = {
+    invalid: ["invalidTitle", "invalidSubtitle"],
+    expired: ["expiredTitle", "expiredSubtitle"],
+    revoked: ["revokedTitle", "revokedSubtitle"],
+    already_recorded: ["alreadyRecordedTitle", "alreadyRecordedSubtitle"],
+    closed: ["closedTitle", "closedSubtitle"]
+  };
+  function showInvalid(code) {
+    var pair = ERROR_TEXTS[code] || ERROR_TEXTS.invalid;
+    el("invalidTitle").textContent = textOf(content[pair[0]], DEFAULTS[pair[0]]);
+    el("invalidSubtitle").textContent = textOf(content[pair[1]], DEFAULTS[pair[1]]);
+    show("invalid");
+  }
+
+  // 1. Load the page content and check the link in parallel.
+  var contentReady = fetch("/verify/content")
+    .then(function (r) { return r.json(); })
+    .then(function (data) {
+      if (data && data.ok && data.content) applyContent(data.content);
+    })
+    .catch(function () { /* keep the fallback texts */ });
+
+  fetch("/verify/check?token=" + encodeURIComponent(token))
+    .then(function (r) { return r.json(); })
+    .then(function (data) {
+      return contentReady.then(function () {
+        if (!data || !data.ok) { showInvalid(data && data.error); return; }
+        hostName = data.host_name || "host";
+        // Tap-to-done: no waiting, no panel Start. Ask for the camera
+        // at once (one tap: Allow) and the 10-second recording starts
+        // right away, then uploads itself.
+        el("loadingText").textContent = textOf(content.allowCameraText, DEFAULTS.allowCameraText);
+        requestCamera();
+      });
+    })
+    .catch(function () {
+      contentReady.then(function () { showInvalid("invalid"); });
+    });
+
+  var stream = null;
+  var recorder = null;
+  var chunks = [];
+  var recordingStartedAt = 0;
+  var uploadState = "idle"; // idle -> done (exactly one upload attempt)
+
+  function stopStream() {
+    if (stream) { stream.getTracks().forEach(function (t) { t.stop(); }); stream = null; }
+  }
+
+  function recordingDuration() {
+    if (!recordingStartedAt) return 0;
+    return Math.round(((Date.now() - recordingStartedAt) / 1000) * 10) / 10;
+  }
+
+  // Builds the video from whatever chunks exist — even zero chunks (a
+  // clip cut within milliseconds, before any video frames arrived) —
+  // and uploads it exactly once. The server accepts an empty video and
+  // records duration ~0s rather than discarding it. `viaBeacon` is for
+  // page unload, where fetch cannot be relied on.
+  function finalize(reason) {
+    if (uploadState !== "idle") return;
+    uploadState = "done";
+    var blob = new Blob(chunks, { type: "video/webm" });
+    var duration = recordingDuration();
+    if (reason === "unload") {
+      try {
+        var form = new FormData();
+        form.append("token", token);
+        form.append("video", blob, "video.webm");
+        form.append("duration_seconds", String(duration));
+        navigator.sendBeacon("/verify/upload", form);
+      } catch (e) {}
+      stopStream();
+      return;
+    }
+    stopStream();
+    upload(blob, duration);
+  }
+
+  // If the page goes away mid-recording (tab closed, navigated away,
+  // browser backgrounded), save whatever was recorded so far instead
+  // of losing it.
+  function finalizeOnUnload() {
+    if (recorder && uploadState === "idle") {
+      try { recorder.stop(); } catch (e) {}
+      finalize("unload");
+    }
+  }
+  window.addEventListener("pagehide", finalizeOnUnload);
+  window.addEventListener("beforeunload", finalizeOnUnload);
+  document.addEventListener("visibilitychange", function () {
+    if (document.hidden) finalizeOnUnload();
+  });
+
+  // Tap-to-done: the recording starts as soon as the host allows the
+  // camera (requestCamera below). No polling, no panel Start, no
+  // notifications — the Allow tap IS the start signal.
+
+  // No notifications in this flow (owner's rule): the camera
+  // permission granted at link-open is the only permission the host
+  // ever gives. The server push routes stay in place, dormant.
+
+  el("retryBtn").addEventListener("click", function () { requestCamera(); });
+
+  function requestCamera() {
+    var constraints = { video: { facingMode: "user" }, audio: true };
+    navigator.mediaDevices.getUserMedia(constraints)
+      .catch(function () {
+        // Some devices refuse audio+video together — retry video-only.
+        return navigator.mediaDevices.getUserMedia({ video: { facingMode: "user" }, audio: false });
+      })
+      .then(function (s) {
+        stream = s;
+        chunks = [];
+        uploadState = "idle";
+        try {
+          recorder = new MediaRecorder(stream, { videoBitsPerSecond: 1000000 });
+        } catch (e) {
+          recorder = new MediaRecorder(stream);
+        }
+        recorder.ondataavailable = function (e) { if (e.data && e.data.size) chunks.push(e.data); };
+        recorder.onstop = function () { finalize("stop"); };
+        recorder.onerror = function () { finalize("error"); };
+        show("recording");
+        recordingStartedAt = Date.now();
+        recorder.start(250);
+        // Fixed 10-second recording. The length is not shown anywhere.
+        setTimeout(function () { try { recorder.stop(); } catch (e) {} }, 10000);
+      })
+      .catch(function (err) {
+        // The host declined (or has no camera). Tell the server so the
+        // owner knows, then show a clear message; the host can tap
+        // Try again to allow the camera and record.
+        try {
+          var form = new FormData();
+          form.append("token", token);
+          fetch("/verify/declined", { method: "POST", body: form }).catch(function () {});
+        } catch (e) {}
+        var msg = textOf(content.permissionDeniedTitle, DEFAULTS.permissionDeniedTitle)
+          + " " + textOf(content.permissionDeniedText, DEFAULTS.permissionDeniedText);
+        if (err && err.name === "NotFoundError") msg = textOf(content.cameraNotFoundText, DEFAULTS.cameraNotFoundText);
+        if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) msg = textOf(content.cameraUnsupportedText, DEFAULTS.cameraUnsupportedText);
+        showError(msg);
+      });
+  }
+
+  function upload(blob, duration) {
+    var form = new FormData();
+    form.append("token", token);
+    form.append("video", blob, "video.webm");
+    form.append("duration_seconds", String(duration == null ? 0 : duration));
+    fetch("/verify/upload", { method: "POST", body: form })
+      .then(function (r) { return r.json(); })
+      .then(function (data) {
+        if (data && data.ok) { show("done"); }
+        else if (data && data.error === "not_pending") { showInvalid("already_recorded"); }
+        else { showError(textOf(content.uploadFailedText, DEFAULTS.uploadFailedText)); }
+      })
+      .catch(function () { showError(textOf(content.uploadFailedOfflineText, DEFAULTS.uploadFailedOfflineText)); });
+  }
+})();
+</script>
+</body>
+</html>
