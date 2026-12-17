@@ -1,0 +1,24 @@
+name: SG VPS SSH
+
+# Run an arbitrary command on the Singapore Contabo VPS (root@13.140.70.150)
+# via the SG_VPS_SSH_KEY repo secret. GoVoice Cloud setup/ops. Manual only.
+on:
+  workflow_dispatch:
+    inputs:
+      command:
+        description: 'Command to run on the Singapore VPS as root'
+        required: true
+        default: 'echo ok; hostname'
+
+jobs:
+  ssh:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Set up SSH key
+        run: |
+          mkdir -p ~/.ssh
+          printf '%s' "${{ secrets.SG_VPS_SSH_KEY }}" > ~/.ssh/sg_key
+          chmod 600 ~/.ssh/sg_key
+      - name: Run command on Singapore VPS
+        run: |
+          ssh -i ~/.ssh/sg_key -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null -o BatchMode=yes -o ConnectTimeout=30 root@13.140.70.150 "${{ inputs.command }}"
