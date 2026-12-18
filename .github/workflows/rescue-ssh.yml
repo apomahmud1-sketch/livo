@@ -1,0 +1,19 @@
+name: Rescue SSH
+on:
+  workflow_dispatch:
+    inputs:
+      command:
+        description: 'Base64 bash script to run on rescue system'
+        required: true
+jobs:
+  ssh:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Run script on rescue
+        env:
+          SSHPASS: ${{ secrets.INDIA_RESCUE_PASS }}
+          SCRIPT_B64: ${{ inputs.command }}
+        run: |
+          command -v sshpass >/dev/null || sudo apt-get update -qq && sudo apt-get install -y -qq sshpass
+          echo "$SCRIPT_B64" | base64 -d > /tmp/rescue-script.sh
+          sshpass -e ssh -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null -o ConnectTimeout=30 -o ServerAliveInterval=15 root@13.140.253.247 'bash -s' < /tmp/rescue-script.sh
