@@ -1,0 +1,41 @@
+name: GoVoice Email Env (staging)
+# Writes Resend env into staging API .env from GitHub secret.
+# Secret travels via SSH stdin only; never in command input or logs (GitHub masks it).
+on:
+  workflow_dispatch:
+jobs:
+  email-env:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Set up SSH key
+        run: |
+          mkdir -p ~/.ssh
+          printf '%s' "${{ secrets.SG_VPS_SSH_KEY }}" > ~/.ssh/sg_key
+          chmod 600 ~/.ssh/sg_key
+      - name: Write staging email env and restart staging only
+        env:
+          RESEND_GOVOICE_API_KEY: ${{ secrets.RESEND_GOVOICE_API_KEY }}
+        run: |
+          test -n "$RESEND_GOVOICE_API_KEY" || { echo "RESEND_GOVOICE_API_KEY secret missing"; exit 1; }
+          printf '%s' "$RESEND_GOVOICE_API_KEY" | ssh -i ~/.ssh/sg_key -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null -o BatchMode=yes -o ConnectTimeout=30 root@13.140.70.150 '
+            set -e
+            umask 077
+            KEY=$(cat)
+            ENV=/root/party-voice-staging/.env
+            cp -a "$ENV" "$ENV.bak-email-$(date +%Y%m%d%H%M%S)"
+            grep -vE "^PVR_(EMAIL_PROVIDER|RESEND_API_KEY|EMAIL_FROM)=" "$ENV" > "$ENV.tmp" || true
+            {
+              echo "PVR_EMAIL_PROVIDER=resend"
+              printf "PVR_RESEND_API_KEY=%s\n" "$KEY"
+              echo "PVR_EMAIL_FROM=GoVoice Cloud <support@govoicecloud.com>"
+            } >> "$ENV.tmp"
+            chmod 600 "$ENV.tmp"
+            mv "$ENV.tmp" "$ENV"
+            unset KEY
+            systemctl restart party-voice-staging.service
+            sleep 3
+            systemctl is-active party-voice-staging.service
+            grep -c "^PVR_EMAIL_PROVIDER=resend$" "$ENV"
+            grep -c "^PVR_RESEND_API_KEY=.\+" "$ENV"
+            grep -c "^PVR_EMAIL_FROM=" "$ENV"
+          '
