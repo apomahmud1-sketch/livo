@@ -1,0 +1,86 @@
+name: Vero FCM Install (SG VPS)
+# Installs Firebase service-account JSON from GitHub secret VERO_FCM_SA_B64
+# into /var/lib/vero-prod/ via SSH stdin. Secret never in logs/inputs.
+# Enables VERO_FCM_ENABLED, runs release preflight + FCM auth validate test.
+# Does NOT start production service.
+on:
+  workflow_dispatch:
+jobs:
+  install:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Set up SSH key
+        run: |
+          mkdir -p ~/.ssh
+          printf '%s' "${{ secrets.SG_VPS_SSH_KEY }}" > ~/.ssh/sg_key
+          chmod 600 ~/.ssh/sg_key
+      - name: Install FCM key, enable, preflight
+        env:
+          VERO_FCM_SA_B64: ${{ secrets.VERO_FCM_SA_B64 }}
+        run: |
+          test -n "$VERO_FCM_SA_B64" || { echo "VERO_FCM_SA_B64 secret missing"; exit 1; }
+          printf '%s' "$VERO_FCM_SA_B64" | ssh -i ~/.ssh/sg_key -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null -o BatchMode=yes -o ConnectTimeout=30 root@13.140.70.150 'bash -s' <<'REMOTE'
+
+set -e
+umask 077
+mkdir -p /var/lib/vero-prod
+base64 -d > /var/lib/vero-prod/fcm-service-account.json.tmp
+python3 - <<'PY'
+import json
+d=json.load(open("/var/lib/vero-prod/fcm-service-account.json.tmp"))
+assert d.get("type")=="service_account", "not service_account"
+assert d.get("project_id")=="vero-addbe", "wrong project"
+print("SA_JSON_OK project=vero-addbe")
+PY
+chmod 600 /var/lib/vero-prod/fcm-service-account.json.tmp
+chown vero-prod:vero-prod /var/lib/vero-prod/fcm-service-account.json.tmp
+mv /var/lib/vero-prod/fcm-service-account.json.tmp /var/lib/vero-prod/fcm-service-account.json
+ls -l /var/lib/vero-prod/fcm-service-account.json
+ENV=/opt/vero-prod/app/.env
+cp -a "$ENV" "$ENV.bak-2026-12-25-fcm"
+if grep -q '^VERO_FCM_ENABLED=' "$ENV"; then
+  sed -i 's/^VERO_FCM_ENABLED=.*/VERO_FCM_ENABLED=1/' "$ENV"
+else
+  echo 'VERO_FCM_ENABLED=1' >> "$ENV"
+fi
+grep -c '^VERO_FCM_ENABLED=1' "$ENV" | sed 's/^/FCM_ENABLED_LINES=/'
+echo '--- PREFLIGHT ---'
+cd /opt/vero-prod/app
+sudo -u vero-prod npm run preflight:release || echo "PREFLIGHT_EXIT=$?"
+echo '--- FCM AUTH TEST (validate_only, fake token) ---'
+python3 - <<'PY'
+import json,time,base64,subprocess,urllib.request,urllib.error,os,urllib.parse
+sa=json.load(open("/var/lib/vero-prod/fcm-service-account.json"))
+def b64u(b): return base64.urlsafe_b64encode(b).rstrip(b"=").decode()
+now=int(time.time())
+hdr=b64u(json.dumps({"alg":"RS256","typ":"JWT"}).encode())
+clm=b64u(json.dumps({"iss":sa["client_email"],"scope":"https://www.googleapis.com/auth/firebase.messaging","aud":"https://oauth2.googleapis.com/token","iat":now,"exp":now+3600}).encode())
+msg=f"{hdr}.{clm}"
+kf="/tmp/.fcmkey.pem"
+fd=os.open(kf,os.O_WRONLY|os.O_CREAT|os.O_TRUNC,0o600); os.write(fd,sa["private_key"].encode()); os.close(fd)
+try:
+    sig=subprocess.run(["openssl","dgst","-sha256","-sign",kf],input=msg.encode(),capture_output=True,check=True).stdout
+finally:
+    os.unlink(kf)
+jwt=msg+"."+b64u(sig)
+data=urllib.parse.urlencode({"grant_type":"urn:ietf:params:oauth:grant-type:jwt-bearer","assertion":jwt}).encode()
+try:
+    tok=json.loads(urllib.request.urlopen(urllib.request.Request("https://oauth2.googleapis.com/token",data=data),timeout=20).read())["access_token"]
+    print("FCM_OAUTH_OK")
+except urllib.error.HTTPError as e:
+    print("FCM_OAUTH_FAIL",e.code); raise SystemExit(0)
+body=json.dumps({"validate_only":True,"message":{"token":"invalid-test-token-000","notification":{"title":"test","body":"test"}}}).encode()
+req=urllib.request.Request("https://fcm.googleapis.com/v1/projects/vero-addbe/messages:send",data=body,headers={"Authorization":"Bearer "+tok,"Content-Type":"application/json"})
+try:
+    r=urllib.request.urlopen(req,timeout=20); print("FCM_SEND_VALIDATE",r.status)
+except urllib.error.HTTPError as e:
+    try: err=json.loads(e.read().decode())["error"]["status"]
+    except Exception: err="unknown"
+    print("FCM_SEND_VALIDATE_HTTP",e.code,"error_status",err,"(fake token expected to fail; auth+project proven if not UNAUTHENTICATED/PERMISSION_DENIED)")
+PY
+echo '--- SERVICE (must stay inactive) ---'
+systemctl is-active vero-prod-api || true
+systemctl is-enabled vero-prod-api || true
+curl -s -o /dev/null -w "vero-api:%{http_code}\n" --max-time 10 https://vero-api.gotomyapp.com/health || true
+curl -s -o /dev/null -w "vero-rtc:%{http_code}\n" --max-time 10 https://vero-rtc.gotomyapp.com/ || true
+REMOTE
