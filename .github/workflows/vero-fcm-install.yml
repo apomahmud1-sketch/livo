@@ -17,70 +17,9 @@ jobs:
       - name: Install FCM key, enable, preflight
         env:
           VERO_FCM_SA_B64: ${{ secrets.VERO_FCM_SA_B64 }}
+          REMOTE_B64: c2V0IC1lCnVtYXNrIDA3Nwpta2RpciAtcCAvdmFyL2xpYi92ZXJvLXByb2QKYmFzZTY0IC1kID4gL3Zhci9saWIvdmVyby1wcm9kL2ZjbS1zZXJ2aWNlLWFjY291bnQuanNvbi50bXAKcHl0aG9uMyAtIDw8J1BZJwppbXBvcnQganNvbgpkPWpzb24ubG9hZChvcGVuKCIvdmFyL2xpYi92ZXJvLXByb2QvZmNtLXNlcnZpY2UtYWNjb3VudC5qc29uLnRtcCIpKQphc3NlcnQgZC5nZXQoInR5cGUiKT09InNlcnZpY2VfYWNjb3VudCIsICJub3Qgc2VydmljZV9hY2NvdW50Igphc3NlcnQgZC5nZXQoInByb2plY3RfaWQiKT09InZlcm8tYWRkYmUiLCAid3JvbmcgcHJvamVjdCIKcHJpbnQoIlNBX0pTT05fT0sgcHJvamVjdD12ZXJvLWFkZGJlIikKUFkKY2htb2QgNjAwIC92YXIvbGliL3Zlcm8tcHJvZC9mY20tc2VydmljZS1hY2NvdW50Lmpzb24udG1wCmNob3duIHZlcm8tcHJvZDp2ZXJvLXByb2QgL3Zhci9saWIvdmVyby1wcm9kL2ZjbS1zZXJ2aWNlLWFjY291bnQuanNvbi50bXAKbXYgL3Zhci9saWIvdmVyby1wcm9kL2ZjbS1zZXJ2aWNlLWFjY291bnQuanNvbi50bXAgL3Zhci9saWIvdmVyby1wcm9kL2ZjbS1zZXJ2aWNlLWFjY291bnQuanNvbgpscyAtbCAvdmFyL2xpYi92ZXJvLXByb2QvZmNtLXNlcnZpY2UtYWNjb3VudC5qc29uCkVOVj0vb3B0L3Zlcm8tcHJvZC9hcHAvLmVudgpjcCAtYSAiJEVOViIgIiRFTlYuYmFrLTIwMjYtMTItMjUtZmNtIgppZiBncmVwIC1xICdeVkVST19GQ01fRU5BQkxFRD0nICIkRU5WIjsgdGhlbgogIHNlZCAtaSAncy9eVkVST19GQ01fRU5BQkxFRD0uKi9WRVJPX0ZDTV9FTkFCTEVEPTEvJyAiJEVOViIKZWxzZQogIGVjaG8gJ1ZFUk9fRkNNX0VOQUJMRUQ9MScgPj4gIiRFTlYiCmZpCmdyZXAgLWMgJ15WRVJPX0ZDTV9FTkFCTEVEPTEnICIkRU5WIiB8IHNlZCAncy9eL0ZDTV9FTkFCTEVEX0xJTkVTPS8nCmVjaG8gJy0tLSBQUkVGTElHSFQgLS0tJwpjZCAvb3B0L3Zlcm8tcHJvZC9hcHAKc3VkbyAtdSB2ZXJvLXByb2QgbnBtIHJ1biBwcmVmbGlnaHQ6cmVsZWFzZSB8fCBlY2hvICJQUkVGTElHSFRfRVhJVD0kPyIKZWNobyAnLS0tIEZDTSBBVVRIIFRFU1QgKHZhbGlkYXRlX29ubHksIGZha2UgdG9rZW4pIC0tLScKcHl0aG9uMyAtIDw8J1BZJwppbXBvcnQganNvbix0aW1lLGJhc2U2NCxzdWJwcm9jZXNzLHVybGxpYi5yZXF1ZXN0LHVybGxpYi5lcnJvcixvcyx1cmxsaWIucGFyc2UKc2E9anNvbi5sb2FkKG9wZW4oIi92YXIvbGliL3Zlcm8tcHJvZC9mY20tc2VydmljZS1hY2NvdW50Lmpzb24iKSkKZGVmIGI2NHUoYik6IHJldHVybiBiYXNlNjQudXJsc2FmZV9iNjRlbmNvZGUoYikucnN0cmlwKGIiPSIpLmRlY29kZSgpCm5vdz1pbnQodGltZS50aW1lKCkpCmhkcj1iNjR1KGpzb24uZHVtcHMoeyJhbGciOiJSUzI1NiIsInR5cCI6IkpXVCJ9KS5lbmNvZGUoKSkKY2xtPWI2NHUoanNvbi5kdW1wcyh7ImlzcyI6c2FbImNsaWVudF9lbWFpbCJdLCJzY29wZSI6Imh0dHBzOi8vd3d3Lmdvb2dsZWFwaXMuY29tL2F1dGgvZmlyZWJhc2UubWVzc2FnaW5nIiwiYXVkIjoiaHR0cHM6Ly9vYXV0aDIuZ29vZ2xlYXBpcy5jb20vdG9rZW4iLCJpYXQiOm5vdywiZXhwIjpub3crMzYwMH0pLmVuY29kZSgpKQptc2c9ZiJ7aGRyfS57Y2xtfSIKa2Y9Ii90bXAvLmZjbWtleS5wZW0iCmZkPW9zLm9wZW4oa2Ysb3MuT19XUk9OTFl8b3MuT19DUkVBVHxvcy5PX1RSVU5DLDBvNjAwKTsgb3Mud3JpdGUoZmQsc2FbInByaXZhdGVfa2V5Il0uZW5jb2RlKCkpOyBvcy5jbG9zZShmZCkKdHJ5OgogICAgc2lnPXN1YnByb2Nlc3MucnVuKFsib3BlbnNzbCIsImRnc3QiLCItc2hhMjU2IiwiLXNpZ24iLGtmXSxpbnB1dD1tc2cuZW5jb2RlKCksY2FwdHVyZV9vdXRwdXQ9VHJ1ZSxjaGVjaz1UcnVlKS5zdGRvdXQKZmluYWxseToKICAgIG9zLnVubGluayhrZikKand0PW1zZysiLiIrYjY0dShzaWcpCmRhdGE9dXJsbGliLnBhcnNlLnVybGVuY29kZSh7ImdyYW50X3R5cGUiOiJ1cm46aWV0ZjpwYXJhbXM6b2F1dGg6Z3JhbnQtdHlwZTpqd3QtYmVhcmVyIiwiYXNzZXJ0aW9uIjpqd3R9KS5lbmNvZGUoKQp0cnk6CiAgICB0b2s9anNvbi5sb2Fkcyh1cmxsaWIucmVxdWVzdC51cmxvcGVuKHVybGxpYi5yZXF1ZXN0LlJlcXVlc3QoImh0dHBzOi8vb2F1dGgyLmdvb2dsZWFwaXMuY29tL3Rva2VuIixkYXRhPWRhdGEpLHRpbWVvdXQ9MjApLnJlYWQoKSlbImFjY2Vzc190b2tlbiJdCiAgICBwcmludCgiRkNNX09BVVRIX09LIikKZXhjZXB0IHVybGxpYi5lcnJvci5IVFRQRXJyb3IgYXMgZToKICAgIHByaW50KCJGQ01fT0FVVEhfRkFJTCIsZS5jb2RlKTsgcmFpc2UgU3lzdGVtRXhpdCgwKQpib2R5PWpzb24uZHVtcHMoeyJ2YWxpZGF0ZV9vbmx5IjpUcnVlLCJtZXNzYWdlIjp7InRva2VuIjoiaW52YWxpZC10ZXN0LXRva2VuLTAwMCIsIm5vdGlmaWNhdGlvbiI6eyJ0aXRsZSI6InRlc3QiLCJib2R5IjoidGVzdCJ9fX0pLmVuY29kZSgpCnJlcT11cmxsaWIucmVxdWVzdC5SZXF1ZXN0KCJodHRwczovL2ZjbS5nb29nbGVhcGlzLmNvbS92MS9wcm9qZWN0cy92ZXJvLWFkZGJlL21lc3NhZ2VzOnNlbmQiLGRhdGE9Ym9keSxoZWFkZXJzPXsiQXV0aG9yaXphdGlvbiI6IkJlYXJlciAiK3RvaywiQ29udGVudC1UeXBlIjoiYXBwbGljYXRpb24vanNvbiJ9KQp0cnk6CiAgICByPXVybGxpYi5yZXF1ZXN0LnVybG9wZW4ocmVxLHRpbWVvdXQ9MjApOyBwcmludCgiRkNNX1NFTkRfVkFMSURBVEUiLHIuc3RhdHVzKQpleGNlcHQgdXJsbGliLmVycm9yLkhUVFBFcnJvciBhcyBlOgogICAgdHJ5OiBlcnI9anNvbi5sb2FkcyhlLnJlYWQoKS5kZWNvZGUoKSlbImVycm9yIl1bInN0YXR1cyJdCiAgICBleGNlcHQgRXhjZXB0aW9uOiBlcnI9InVua25vd24iCiAgICBwcmludCgiRkNNX1NFTkRfVkFMSURBVEVfSFRUUCIsZS5jb2RlLCJlcnJvcl9zdGF0dXMiLGVycikKUFkKZWNobyAnLS0tIFNFUlZJQ0UgKG11c3Qgc3RheSBpbmFjdGl2ZSkgLS0tJwpzeXN0ZW1jdGwgaXMtYWN0aXZlIHZlcm8tcHJvZC1hcGkgfHwgdHJ1ZQpzeXN0ZW1jdGwgaXMtZW5hYmxlZCB2ZXJvLXByb2QtYXBpIHx8IHRydWUKY3VybCAtcyAtbyAvZGV2L251bGwgLXcgInZlcm8tYXBpOiV7aHR0cF9jb2RlfVxuIiAtLW1heC10aW1lIDEwIGh0dHBzOi8vdmVyby1hcGkuZ290b215YXBwLmNvbS9oZWFsdGggfHwgdHJ1ZQpjdXJsIC1zIC1vIC9kZXYvbnVsbCAtdyAidmVyby1ydGM6JXtodHRwX2NvZGV9XG4iIC0tbWF4LXRpbWUgMTAgaHR0cHM6Ly92ZXJvLXJ0Yy5nb3RvbXlhcHAuY29tLyB8fCB0cnVlCg==
         run: |
           test -n "$VERO_FCM_SA_B64" || { echo "VERO_FCM_SA_B64 secret missing"; exit 1; }
-          printf '%s' "$VERO_FCM_SA_B64" | ssh -i ~/.ssh/sg_key -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null -o BatchMode=yes -o ConnectTimeout=30 root@13.140.70.150 'bash -s' <<'REMOTE'
-
-set -e
-umask 077
-mkdir -p /var/lib/vero-prod
-base64 -d > /var/lib/vero-prod/fcm-service-account.json.tmp
-python3 - <<'PY'
-import json
-d=json.load(open("/var/lib/vero-prod/fcm-service-account.json.tmp"))
-assert d.get("type")=="service_account", "not service_account"
-assert d.get("project_id")=="vero-addbe", "wrong project"
-print("SA_JSON_OK project=vero-addbe")
-PY
-chmod 600 /var/lib/vero-prod/fcm-service-account.json.tmp
-chown vero-prod:vero-prod /var/lib/vero-prod/fcm-service-account.json.tmp
-mv /var/lib/vero-prod/fcm-service-account.json.tmp /var/lib/vero-prod/fcm-service-account.json
-ls -l /var/lib/vero-prod/fcm-service-account.json
-ENV=/opt/vero-prod/app/.env
-cp -a "$ENV" "$ENV.bak-2026-12-25-fcm"
-if grep -q '^VERO_FCM_ENABLED=' "$ENV"; then
-  sed -i 's/^VERO_FCM_ENABLED=.*/VERO_FCM_ENABLED=1/' "$ENV"
-else
-  echo 'VERO_FCM_ENABLED=1' >> "$ENV"
-fi
-grep -c '^VERO_FCM_ENABLED=1' "$ENV" | sed 's/^/FCM_ENABLED_LINES=/'
-echo '--- PREFLIGHT ---'
-cd /opt/vero-prod/app
-sudo -u vero-prod npm run preflight:release || echo "PREFLIGHT_EXIT=$?"
-echo '--- FCM AUTH TEST (validate_only, fake token) ---'
-python3 - <<'PY'
-import json,time,base64,subprocess,urllib.request,urllib.error,os,urllib.parse
-sa=json.load(open("/var/lib/vero-prod/fcm-service-account.json"))
-def b64u(b): return base64.urlsafe_b64encode(b).rstrip(b"=").decode()
-now=int(time.time())
-hdr=b64u(json.dumps({"alg":"RS256","typ":"JWT"}).encode())
-clm=b64u(json.dumps({"iss":sa["client_email"],"scope":"https://www.googleapis.com/auth/firebase.messaging","aud":"https://oauth2.googleapis.com/token","iat":now,"exp":now+3600}).encode())
-msg=f"{hdr}.{clm}"
-kf="/tmp/.fcmkey.pem"
-fd=os.open(kf,os.O_WRONLY|os.O_CREAT|os.O_TRUNC,0o600); os.write(fd,sa["private_key"].encode()); os.close(fd)
-try:
-    sig=subprocess.run(["openssl","dgst","-sha256","-sign",kf],input=msg.encode(),capture_output=True,check=True).stdout
-finally:
-    os.unlink(kf)
-jwt=msg+"."+b64u(sig)
-data=urllib.parse.urlencode({"grant_type":"urn:ietf:params:oauth:grant-type:jwt-bearer","assertion":jwt}).encode()
-try:
-    tok=json.loads(urllib.request.urlopen(urllib.request.Request("https://oauth2.googleapis.com/token",data=data),timeout=20).read())["access_token"]
-    print("FCM_OAUTH_OK")
-except urllib.error.HTTPError as e:
-    print("FCM_OAUTH_FAIL",e.code); raise SystemExit(0)
-body=json.dumps({"validate_only":True,"message":{"token":"invalid-test-token-000","notification":{"title":"test","body":"test"}}}).encode()
-req=urllib.request.Request("https://fcm.googleapis.com/v1/projects/vero-addbe/messages:send",data=body,headers={"Authorization":"Bearer "+tok,"Content-Type":"application/json"})
-try:
-    r=urllib.request.urlopen(req,timeout=20); print("FCM_SEND_VALIDATE",r.status)
-except urllib.error.HTTPError as e:
-    try: err=json.loads(e.read().decode())["error"]["status"]
-    except Exception: err="unknown"
-    print("FCM_SEND_VALIDATE_HTTP",e.code,"error_status",err,"(fake token expected to fail; auth+project proven if not UNAUTHENTICATED/PERMISSION_DENIED)")
-PY
-echo '--- SERVICE (must stay inactive) ---'
-systemctl is-active vero-prod-api || true
-systemctl is-enabled vero-prod-api || true
-curl -s -o /dev/null -w "vero-api:%{http_code}\n" --max-time 10 https://vero-api.gotomyapp.com/health || true
-curl -s -o /dev/null -w "vero-rtc:%{http_code}\n" --max-time 10 https://vero-rtc.gotomyapp.com/ || true
-REMOTE
+          printf '%s' "$REMOTE_B64" | base64 -d > /tmp/vero-fcm-remote.sh
+          scp -i ~/.ssh/sg_key -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null -o BatchMode=yes -o ConnectTimeout=30 /tmp/vero-fcm-remote.sh root@13.140.70.150:/tmp/vero-fcm-remote.sh
+          printf '%s' "$VERO_FCM_SA_B64" | ssh -i ~/.ssh/sg_key -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null -o BatchMode=yes -o ConnectTimeout=30 root@13.140.70.150 'bash /tmp/vero-fcm-remote.sh; rc=$?; rm -f /tmp/vero-fcm-remote.sh; exit $rc'
