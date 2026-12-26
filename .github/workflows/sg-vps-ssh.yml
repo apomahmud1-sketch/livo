@@ -2,11 +2,17 @@ name: SG VPS SSH
 
 # Run an arbitrary command on the Singapore Contabo VPS (root@13.140.70.150)
 # via the SG_VPS_SSH_KEY repo secret. GoVoice Cloud setup/ops. Manual only.
+#
+# SECURITY (2026-12-26 incident): NEVER print env/config values in commands.
+# Do not cat/grep .env or livekit.yaml contents, do not echo keys/secrets/tokens.
+# Report status, counts, or truncated hashes only. Command input is visible to
+# repo collaborators in the run UI, so never put a secret in the command either;
+# generate secrets on the server.
 on:
   workflow_dispatch:
     inputs:
       command:
-        description: 'Command to run on the Singapore VPS as root'
+        description: 'Command to run on the Singapore VPS as root (no secrets, no config dumps)'
         required: true
         default: 'echo ok; hostname'
 
@@ -20,5 +26,8 @@ jobs:
           printf '%s' "${{ secrets.SG_VPS_SSH_KEY }}" > ~/.ssh/sg_key
           chmod 600 ~/.ssh/sg_key
       - name: Run command on Singapore VPS
+        env:
+          VPS_COMMAND: ${{ inputs.command }}
         run: |
-          ssh -i ~/.ssh/sg_key -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null -o BatchMode=yes -o ConnectTimeout=30 root@13.140.70.150 "${{ inputs.command }}"
+          set +x
+          ssh -i ~/.ssh/sg_key -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null -o BatchMode=yes -o ConnectTimeout=30 root@13.140.70.150 "$VPS_COMMAND"
