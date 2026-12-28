@@ -1,0 +1,15 @@
+name: Cell Debug 100
+on: workflow_dispatch
+permissions:
+  contents: read
+jobs:
+  d:
+    runs-on: ubuntu-latest
+    steps:
+      - name: journal
+        env:
+          SG_KEY: ${{ secrets.SG_VPS_SSH_KEY }}
+        run: |
+          set +x; umask 077; printf '%s' "$SG_KEY" > /tmp/k; chmod 600 /tmp/k
+          ssh -i /tmp/k -o StrictHostKeyChecking=accept-new root@13.140.70.150 'systemctl status mipo-cell-staging --no-pager -l | head -30; journalctl -u mipo-cell-staging --no-pager -n 30; node --version; ls -la /opt/mipo-cell-staging /opt/mipo-cell-staging/app'
+          rm -f /tmp/k
