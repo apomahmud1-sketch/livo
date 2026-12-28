@@ -1,0 +1,19 @@
+name: Mipo Rank Check
+on: workflow_dispatch
+permissions:
+  contents: read
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Set up SSH key
+        run: |
+          mkdir -p ~/.ssh
+          printf '%s' "${{ secrets.SG_VPS_SSH_KEY }}" > ~/.ssh/sg_key
+          chmod 600 ~/.ssh/sg_key
+      - name: Check live controls
+        run: |
+          set +x
+          echo 'aW1wb3J0IHNxbGl0ZTMsIGpzb24sIGdsb2IKY2FuZHMgPSBnbG9iLmdsb2IoJy9vcHQvbWlwby8qKi8qLmRiJywgcmVjdXJzaXZlPVRydWUpICsgZ2xvYi5nbG9iKCcvdmFyL2xpYi9taXBvLyoqLyouZGInLCByZWN1cnNpdmU9VHJ1ZSkKcHJpbnQoJ0RCX0NBTkRJREFURVMnLCBjYW5kcykKZm9yIHBhdGggaW4gY2FuZHM6CiAgICB0cnk6CiAgICAgICAgZGIgPSBzcWxpdGUzLmNvbm5lY3QoZidmaWxlOntwYXRofT9tb2RlPXJvJywgdXJpPVRydWUpCiAgICAgICAgdGFibGVzID0gW3JbMF0gZm9yIHIgaW4gZGIuZXhlY3V0ZSgiU0VMRUNUIG5hbWUgRlJPTSBzcWxpdGVfbWFzdGVyIFdIRVJFIHR5cGU9J3RhYmxlJyIpXQogICAgICAgIGlmICdhcHBfY29udHJvbHMnIG5vdCBpbiB0YWJsZXM6IGNvbnRpbnVlCiAgICAgICAgcHJpbnQoJ0RCJywgcGF0aCkKICAgICAgICByb3cgPSBkYi5leGVjdXRlKCdTRUxFQ1QgY29uZmlnIEZST00gYXBwX2NvbnRyb2xzIFdIRVJFIGlkPTEnKS5mZXRjaG9uZSgpCiAgICAgICAgaWYgcm93OgogICAgICAgICAgICBmID0ganNvbi5sb2Fkcyhyb3dbMF0pLmdldCgnZmVhdHVyZXMnLCB7fSkKICAgICAgICAgICAgcHJpbnQoJ0ZFQVRVUkVTJywge2s6IGYuZ2V0KGspIGZvciBrIGluICgnbWlwb1JhbmtpbmcnLCdtaXBvU2lnbkluJywncmFua2luZycsJ3NlYXJjaCcpfSkKICAgICAgICBlbHNlOgogICAgICAgICAgICBwcmludCgnRkVBVFVSRVMgbm8gc3RvcmVkIHJvdyAoZGVmYXVsdHMpJykKICAgICAgICBpZiAnYXBwX2xheW91dCcgaW4gdGFibGVzOgogICAgICAgICAgICByb3cgPSBkYi5leGVjdXRlKCdTRUxFQ1QgcmV2aXNpb24sIGNvbmZpZyBGUk9NIGFwcF9sYXlvdXQgV0hFUkUgaWQ9MScpLmZldGNob25lKCkKICAgICAgICAgICAgaWYgcm93OgogICAgICAgICAgICAgICAgY2ZnID0ganNvbi5sb2Fkcyhyb3dbMV0pCiAgICAgICAgICAgICAgICBwcmludCgnTEFZT1VUX1JFVicsIHJvd1swXSwgJ0hPTUVfQUNUSU9OUycsIGNmZy5nZXQoJ2hvbWUnLCB7fSkuZ2V0KCdhY3Rpb25zJykpCiAgICAgICAgICAgIGVsc2U6CiAgICAgICAgICAgICAgICBwcmludCgnTEFZT1VUIG5vIHN0b3JlZCByb3cgKGRlZmF1bHRzKScpCiAgICBleGNlcHQgRXhjZXB0aW9uIGFzIGU6CiAgICAgICAgcHJpbnQoJ0VSUicsIHBhdGgsIGUpCg==' | base64 -d > /tmp/check.py
+          scp -i ~/.ssh/sg_key -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null -o BatchMode=yes /tmp/check.py root@13.140.70.150:/tmp/mipo-rank-check.py
+          ssh -i ~/.ssh/sg_key -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null -o BatchMode=yes root@13.140.70.150 'python3 /tmp/mipo-rank-check.py; rm -f /tmp/mipo-rank-check.py'
