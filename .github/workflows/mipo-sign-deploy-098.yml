@@ -56,10 +56,12 @@ jobs:
           ls -la "$OUT"; md5sum "$OUT"
           echo SIGN_DONE
           APP=/opt/mipo/app
+          ls "$APP"
+          find "$APP" -maxdepth 3 -name "*.cjs" | head -40
           BK=/opt/mipo/backups/codex098-$(date +%Y%m%d%H%M%S)
           mkdir -p "$BK"
           for f in app-controls.cjs daily-ranking.cjs mipo-feeds.cjs support.cjs; do
-            LIVE=$(find "$APP" -maxdepth 2 -name "$f" | head -1)
+            LIVE=$(find "$APP" -maxdepth 4 -name "$f" | head -1)
             if [ -z "$LIVE" ]; then echo "MISSING_LIVE $f"; exit 1; fi
             echo "LIVE $f $LIVE $(md5sum "$LIVE" | cut -d' ' -f1)"
             cp -a "$LIVE" "$BK/"
