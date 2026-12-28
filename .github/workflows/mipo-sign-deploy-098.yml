@@ -56,8 +56,41 @@ jobs:
           ls -la "$OUT"; md5sum "$OUT"
           echo SIGN_DONE
           APP=/opt/mipo/app
-          sed -n '380,460p' "$APP/server.cjs"
-          grep -n "makeSupport\|support.handle\|say-hi" "$APP/server.cjs" | head
+          BK=/opt/mipo/backups/codex098-$(date +%Y%m%d%H%M%S)
+          mkdir -p "$BK"
+          cp -a "$APP/server.cjs" "$APP/support.cjs" "$BK/"
+          cp /tmp/support.cjs "$APP/support.cjs"
+          python3 - <<'PYEOF'
+          p='/opt/mipo/app/server.cjs'
+          s=open(p).read()
+          old="if(query.get('board')!=='daily'||!['charm','wealth'].includes(kind))throw failure(400,'invalid_ranking');"
+          new="if(query.get('board')!=='daily'||!['charm','wealth','recharge'].includes(kind))throw failure(400,'invalid_ranking');"
+          assert old in s or new in s
+          s=s.replace(old,new)
+          old2="dailyRanking({db,id:me.id,kind,now:Date.now(),offset:query.get('offset')||'0',zone:query.get('zone')||'480',user,blocked:safety.blocked,invited,ensureDisplayId,rankProfile})"
+          new2="dailyRanking({db,id:me.id,kind,period:query.get('period')||'Daily',country:query.get('country')||'all',now:Date.now(),offset:query.get('offset')||'0',zone:query.get('zone')||'480',user,blocked:safety.blocked,invited,ensureDisplayId,rankProfile})"
+          assert old2 in s or new2 in s
+          s=s.replace(old2,new2)
+          if 'ranking/recharge-visibility' not in s:
+              anchor="      if(await chatPhotos.handle"
+              route=("      if(m==='POST'&&p==='/v1/mipo/ranking/recharge-visibility'){\n"
+                     "        const b=await guardedBody();\n"
+                     "        if(typeof b?.enabled!=='boolean')throw failure(400,'invalid_preference');\n"
+                     "        db.exec('CREATE TABLE IF NOT EXISTS mipo_recharge_visibility(user_id TEXT PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,opt_in INTEGER NOT NULL CHECK(opt_in IN(0,1)))');\n"
+                     "        db.prepare('INSERT OR REPLACE INTO mipo_recharge_visibility(user_id,opt_in) VALUES(?,?)').run(me.id,+b.enabled);\n"
+                     "        return respond(200,{ok:true});\n"
+                     "      }\n")
+              assert anchor in s
+              s=s.replace(anchor,route+anchor,1)
+          open(p,'w').write(s)
+          print('PATCH_OK')
+          PYEOF
+          node --check "$APP/server.cjs" && node --check "$APP/support.cjs" && echo SYNTAX_OK
+          echo "BACKUP $BK"
+          systemctl restart mipo-api
+          sleep 3
+          systemctl is-active mipo-api
+          curl -s https://mipo-api.gotomyapp.com/health | head -c 300; echo
           echo SERVER_DEPLOY_DONE
           REMOTE
           mkdir -p out
