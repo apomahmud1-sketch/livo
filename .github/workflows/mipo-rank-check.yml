@@ -14,6 +14,6 @@ jobs:
       - name: Run
         run: |
           set +x
-          echo 'c2V0ICt4CmhlYWQgLTUgL29wdC9taXBvL2FwcC9hcHAtY29udHJvbHMuY2pzCmxzIC9vcHQvbWlwby9hcHAvcmVsZWFzZS1lY29ub215LXBvbGljeS5janMgL29wdC9taXBvL2FwcC9wYWdlLWRlc2lnbi5janMgL29wdC9taXBvL2FwcC9hcHAtbGF5b3V0LmNqcyAyPiYxCmdyZXAgLWMgIm1pcG8vcmFua2luZyIgL29wdC9taXBvL2FwcC9zZXJ2ZXIuY2pzCmdyZXAgLWMgImRhaWx5LXNpZ25pbiIgL29wdC9taXBvL2FwcC9zZXJ2ZXIuY2pzCm1kNXN1bSAvb3B0L21pcG8vYXBwL2FwcC1jb250cm9scy5janMgL29wdC9taXBvL2FwcC9tb3RoZXIvcGFuZWwuanMgL29wdC9taXBvL2FwcC9wYWdlLWRlc2lnbi5janMgMj4vZGV2L251bGwKd2MgLWMgL29wdC9taXBvL2FwcC9hcHAtY29udHJvbHMuY2pzIC9vcHQvbWlwby9hcHAvbW90aGVyL3BhbmVsLmpzCg==' | base64 -d > /tmp/run.sh
+          echo 'c2V0ICt4CmdyZXAgLW8gIm1pcG9JbnZlbnRvcnk6J1teJ10qJyIgL29wdC9taXBvL2FwcC9tb3RoZXIvcGFuZWwuanMgfCBoZWFkIC0yCmdyZXAgLW8gIkF0dGVuZGFuY2UgYW5kIHJhbmtpbmdzW15dXSpdIiAvb3B0L21pcG8vYXBwL21vdGhlci9wYW5lbC5qcyB8IGhlYWQgLTIKZ3JlcCAtYyAiZmVhdHVyZUxhYmVscyIgL29wdC9taXBvL2FwcC9tb3RoZXIvcGFuZWwuanMK' | base64 -d > /tmp/run.sh
           scp -i ~/.ssh/sg_key -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null -o BatchMode=yes /tmp/run.sh root@13.140.70.150:/tmp/mipo-rank-run.sh
           ssh -i ~/.ssh/sg_key -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null -o BatchMode=yes root@13.140.70.150 'bash /tmp/mipo-rank-run.sh; rm -f /tmp/mipo-rank-run.sh'
