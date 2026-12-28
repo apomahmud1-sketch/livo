@@ -57,12 +57,12 @@ jobs:
           echo SIGN_DONE
           APP=/opt/mipo/app
           ls "$APP"
-          find "$APP" -maxdepth 3 -name "*.cjs" | head -40
+          grep -n "mipo-feeds\|daily-ranking\|ranking/recharge\|say-hi/read-all\|mipo/ranking" "$APP/server.cjs" | head -20; ls "$APP" | grep -iE "feed|rank|support"
           BK=/opt/mipo/backups/codex098-$(date +%Y%m%d%H%M%S)
           mkdir -p "$BK"
           for f in app-controls.cjs daily-ranking.cjs mipo-feeds.cjs support.cjs; do
             LIVE=$(find "$APP" -maxdepth 4 -name "$f" | head -1)
-            if [ -z "$LIVE" ]; then echo "MISSING_LIVE $f"; exit 1; fi
+            if [ -z "$LIVE" ]; then LIVE="$APP/$f"; echo "NEW_LIVE $f"; fi
             echo "LIVE $f $LIVE $(md5sum "$LIVE" | cut -d' ' -f1)"
             cp -a "$LIVE" "$BK/"
             cp "/tmp/$f" "$LIVE"
