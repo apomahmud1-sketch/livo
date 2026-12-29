@@ -1,0 +1,47 @@
+name: Mipo Badge Diag Temp
+on: workflow_dispatch
+permissions:
+  contents: read
+jobs:
+  d:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: diag
+        env:
+          SG_KEY: ${{ secrets.SG_VPS_SSH_KEY }}
+        run: |
+          set +x; umask 077; printf '%s' "$SG_KEY" > /tmp/k; chmod 600 /tmp/k
+          ssh -i /tmp/k -o StrictHostKeyChecking=accept-new root@13.140.70.150 'bash -s' <<'REMOTE'
+          set +x
+          systemctl is-active mipo-api
+          ls /opt/mipo/app/staging-api/notifications.cjs /opt/mipo/app/staging-api/server.cjs 2>/dev/null || ls /opt/mipo/app | head
+          python3 - <<'PY'
+          import sqlite3, glob, os
+          cands=sorted(glob.glob('/var/lib/mipo/*.db')+glob.glob('/opt/mipo/**/*.db',recursive=True), key=lambda p:-os.path.getsize(p))
+          print('DB_CANDIDATES', [(c,os.path.getsize(c)) for c in cands[:5]])
+          for path in cands:
+              try:
+                  db=sqlite3.connect(f'file:{path}?mode=ro',uri=True)
+                  tables={r[0] for r in db.execute("SELECT name FROM sqlite_master WHERE type='table'")}
+                  if 'notification_inbox' not in tables: continue
+                  print('DB',path)
+                  print('UNREAD_BY_KIND', db.execute("SELECT kind,COUNT(*) FROM notification_inbox WHERE read_at IS NULL GROUP BY kind").fetchall())
+                  print('UNREAD_PER_RECIPIENT', db.execute("SELECT COUNT(*) FROM (SELECT recipient_id FROM notification_inbox WHERE read_at IS NULL GROUP BY recipient_id)").fetchone())
+                  print('MAX_UNREAD_ONE_USER', db.execute("SELECT COALESCE(MAX(n),0) FROM (SELECT COUNT(*) n FROM notification_inbox WHERE read_at IS NULL GROUP BY recipient_id)").fetchone())
+                  if 'messages' in tables and 'mipo_thread_reads' in tables:
+                      print('MSG_NOTIF_ALREADY_READ_IN_CHAT', db.execute("""
+                        SELECT COUNT(*) FROM notification_inbox n JOIN messages m ON n.event_key='message:'||m.id
+                        LEFT JOIN mipo_thread_reads r ON r.user_id=n.recipient_id AND r.peer_id=m.sender
+                        LEFT JOIN mipo_message_state s ON s.user_id=n.recipient_id
+                        WHERE n.read_at IS NULL AND n.kind='message' AND m.id<=MAX(COALESCE(r.through_id,0),COALESCE(s.read_through,0))""").fetchone())
+                      print('CHAT_UNREAD_TOTAL', db.execute("""
+                        SELECT COUNT(*) FROM messages m LEFT JOIN mipo_thread_reads r ON r.user_id=m.recipient AND r.peer_id=m.sender
+                        LEFT JOIN mipo_message_state s ON s.user_id=m.recipient
+                        WHERE m.id>MAX(COALESCE(r.through_id,0),COALESCE(s.read_through,0)) AND m.id>COALESCE(s.deleted_through,0)""").fetchone())
+                  break
+              except Exception as e:
+                  print('ERR',path,type(e).__name__)
+          PY
+          REMOTE
+          rm -f /tmp/k
