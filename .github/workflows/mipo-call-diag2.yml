@@ -1,0 +1,32 @@
+name: Mipo Call Diag Root Temp
+on: workflow_dispatch
+permissions:
+  contents: read
+jobs:
+  diag:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Diag via root SSH
+        env:
+          SG_KEY: ${{ secrets.SG_VPS_SSH_KEY }}
+        run: |
+          set +x
+          umask 077
+          printf '%s' "$SG_KEY" > /tmp/sg_key; chmod 600 /tmp/sg_key
+          ssh -i /tmp/sg_key -o StrictHostKeyChecking=accept-new -o ConnectTimeout=20 root@13.140.70.150 'bash -s' <<'REMOTE'
+          set +x
+          systemctl is-active mipo-api
+          journalctl -u mipo-api --since "-12 hours" --no-pager -n 400 2>/dev/null | grep -iE "call|rtc|livekit|error|fail" | tail -30 || true
+          DB=$(find /opt/mipo /var/lib/mipo -maxdepth 4 \( -name "*.db" -o -name "*.sqlite*" \) 2>/dev/null | head -1)
+          echo "DB=$DB"
+          if [ -n "$DB" ]; then
+            sqlite3 -readonly "$DB" "SELECT state,count(*) FROM calls GROUP BY state;" || true
+            sqlite3 -readonly -header "$DB" "SELECT substr(id,1,8) id,state,datetime(created_at/1000,'unixepoch','+8 hours') created_sgt,datetime(accepted_at/1000,'unixepoch','+8 hours') accepted_sgt,datetime(ended_at/1000,'unixepoch','+8 hours') ended_sgt FROM calls ORDER BY created_at DESC LIMIT 15;" || true
+            sqlite3 -readonly "$DB" "SELECT name FROM pragma_table_info('users');" | tr '\n' ' '; echo
+          fi
+          docker ps --format '{{.Names}} {{.Status}}' 2>/dev/null | grep -i mipo || true
+          ss -lunp 2>/dev/null | grep -E "3482|641" | head -5 || true
+          echo DIAG_DONE
+          REMOTE
+          rm -f /tmp/sg_key
