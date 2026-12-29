@@ -1,0 +1,32 @@
+name: Mipo Call Diag Root Temp
+on: workflow_dispatch
+permissions:
+  contents: read
+jobs:
+  diag:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Diag via root SSH
+        env:
+          SG_KEY: ${{ secrets.SG_VPS_SSH_KEY }}
+        run: |
+          set +x
+          umask 077
+          printf '%s' "$SG_KEY" > /tmp/sg_key; chmod 600 /tmp/sg_key
+          ssh -i /tmp/sg_key -o StrictHostKeyChecking=accept-new -o ConnectTimeout=20 root@13.140.70.150 'bash -s' <<'REMOTE'
+          set +x
+          systemctl is-active mipo-api
+          journalctl -u mipo-api --since "-12 hours" --no-pager -n 400 2>/dev/null | grep -iE "call|rtc|livekit|error|fail" | tail -30 || true
+          ls /opt/mipo/app | head -30
+          grep -oE "^[A-Z_]*(DB|DATABASE|SQLITE)[A-Z_]*" /opt/mipo/app/.env 2>/dev/null || true
+          find /var/lib/mipo /opt/mipo -maxdepth 4 -type f \( -name "*.sqlite" -o -name "*.db" \) ! -path "*/backups/*" 2>/dev/null
+          for DB in $(find /var/lib/mipo /opt/mipo -maxdepth 4 -type f \( -name "*.sqlite" -o -name "*.db" \) ! -path "*/backups/*" 2>/dev/null); do
+            echo "DB=$DB"
+            /opt/node24/bin/node -e "const {DatabaseSync}=require('node:sqlite');const db=new DatabaseSync(process.argv[1],{readOnly:true});console.log(db.prepare('SELECT state,count(*) c FROM calls GROUP BY state').all());for(const r of db.prepare('SELECT substr(id,1,8) id,state,created_at,accepted_at,ended_at FROM calls ORDER BY created_at DESC LIMIT 15').all())console.log(r.id,r.state,new Date(r.created_at).toISOString(),r.accepted_at?new Date(r.accepted_at).toISOString():'-',r.ended_at?new Date(r.ended_at).toISOString():'-');console.log('users cols',db.prepare(\"SELECT name FROM pragma_table_info('users')\").all().map(x=>x.name).join(' '))" "$DB" 2>&1 | head -30
+          done
+          docker ps --format '{{.Names}} {{.Status}}' 2>/dev/null | grep -i mipo || true
+          ss -lunp 2>/dev/null | grep -E "3482|641" | head -5 || true
+          echo DIAG_DONE
+          REMOTE
+          rm -f /tmp/sg_key
