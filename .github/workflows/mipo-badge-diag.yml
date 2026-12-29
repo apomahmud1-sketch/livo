@@ -15,10 +15,13 @@ jobs:
           ssh -i /tmp/k -o StrictHostKeyChecking=accept-new root@13.140.70.150 'bash -s' <<'REMOTE'
           set +x
           systemctl is-active mipo-api
-          ls /opt/mipo/app/staging-api/notifications.cjs /opt/mipo/app/staging-api/server.cjs 2>/dev/null || ls /opt/mipo/app | head
+          systemctl cat mipo-api | grep -E '^(WorkingDirectory|ExecStart|User)='
+          ls /opt/mipo/app/staging-api/ 2>/dev/null | head -5; ls -d /opt/mipo/app/*/ 2>/dev/null | head
+          find /opt/mipo /var/lib/mipo /home -maxdepth 4 \( -name '*.db' -o -name '*.sqlite' -o -name '*.sqlite3' \) -printf '%p %s\n' 2>/dev/null | head -20
           python3 - <<'PY'
           import sqlite3, glob, os
-          cands=sorted(glob.glob('/var/lib/mipo/*.db')+glob.glob('/opt/mipo/**/*.db',recursive=True), key=lambda p:-os.path.getsize(p))
+          cands=sorted(glob.glob('/var/lib/mipo/**/*',recursive=True)+glob.glob('/opt/mipo/**/*',recursive=True)+glob.glob('/home/**/*',recursive=True), key=lambda p:-os.path.getsize(p) if os.path.isfile(p) else 0)
+          cands=[c for c in cands if os.path.isfile(c) and c.rsplit('.',1)[-1] in ('db','sqlite','sqlite3')]
           print('DB_CANDIDATES', [(c,os.path.getsize(c)) for c in cands[:5]])
           for path in cands:
               try:
