@@ -1,0 +1,62 @@
+name: Mipo Sign Deploy 103
+on: workflow_dispatch
+permissions:
+  contents: read
+jobs:
+  sign:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Sign and deploy on SG via root SSH
+        env:
+          SG_KEY: ${{ secrets.SG_VPS_SSH_KEY }}
+        run: |
+          set +x
+          umask 077
+          printf '%s' "$SG_KEY" > /tmp/sg_key
+          chmod 600 /tmp/sg_key
+          ssh -i /tmp/sg_key -o StrictHostKeyChecking=accept-new root@13.140.70.150 'bash -s' <<'REMOTE'
+          set +x
+          set -e
+          umask 077
+          UNSIGNED=/home/vero-deploy/mipo-unsigned-103.apk
+          test -f "$UNSIGNED"
+          BT=$(ls -d /home/vero-deploy/android-sdk/build-tools/*/ | sort -V | tail -1)
+          OUTDIR=/opt/mipo/signing/out
+          mkdir -p "$OUTDIR"
+          OUT="$OUTDIR/Mipo-Live-0.9.13-release.apk"
+          python3 - <<'PYEOF' > /tmp/mipo103-sign-env.sh
+          import re, shlex
+          vals={}
+          for line in open('/opt/mipo/signing/keystore-passwords.txt'):
+              m=re.match(r'\s*([A-Za-z_]+)\s*[:=]\s*(.+?)\s*$', line)
+              if m: vals[m.group(1)]=m.group(2)
+          for k in ('alias','keystore_password','key_password'):
+              assert vals.get(k), k
+          print('KS_ALIAS='+shlex.quote(vals['alias']))
+          print('KS_PASS='+shlex.quote(vals['keystore_password']))
+          print('KEY_PASS='+shlex.quote(vals['key_password']))
+          PYEOF
+          chmod 600 /tmp/mipo103-sign-env.sh
+          . /tmp/mipo103-sign-env.sh
+          "$BT/zipalign" -f -P 16 4 "$UNSIGNED" "$OUTDIR/mipo103-aligned.apk"
+          "$BT/apksigner" sign --ks /opt/mipo/signing/mipo-release.keystore --ks-key-alias "$KS_ALIAS" --ks-pass "pass:$KS_PASS" --key-pass "pass:$KEY_PASS" --out "$OUT" "$OUTDIR/mipo103-aligned.apk"
+          unset KS_PASS KEY_PASS
+          rm -f /tmp/mipo103-sign-env.sh "$OUTDIR/mipo103-aligned.apk"
+          "$BT/apksigner" verify --print-certs "$OUT" | grep -qi "SHA-1 digest: 62e87d8edb9cebf651583883df7658b17efc8722"
+          "$BT/aapt2" dump badging "$OUT" | grep -q "versionCode='37' versionName='0.9.13'"
+          "$BT/zipalign" -c -P 16 4 "$OUT" && echo ALIGN_OK
+          cp "$OUT" /home/vero-deploy/Mipo-Live-0.9.13-release.apk
+          chmod 644 /home/vero-deploy/Mipo-Live-0.9.13-release.apk
+          ls -la "$OUT"; md5sum "$OUT"
+          echo SIGN_DONE
+          APP=/opt/mipo/app
+          REMOTE
+          mkdir -p out
+          scp -i /tmp/sg_key -o StrictHostKeyChecking=accept-new root@13.140.70.150:/home/vero-deploy/Mipo-Live-0.9.13-release.apk out/
+          rm -f /tmp/sg_key
+          md5sum out/Mipo-Live-0.9.13-release.apk
+      - uses: actions/upload-artifact@v4
+        with:
+          name: mipo-signed-apk-103
+          path: out/Mipo-Live-0.9.13-release.apk
+          retention-days: 1
