@@ -36,6 +36,7 @@ jobs:
                   print('UNREAD_BY_KIND', db.execute("SELECT kind,COUNT(*) FROM notification_inbox WHERE read_at IS NULL GROUP BY kind").fetchall())
                   print('UNREAD_PER_RECIPIENT', db.execute("SELECT COUNT(*) FROM (SELECT recipient_id FROM notification_inbox WHERE read_at IS NULL GROUP BY recipient_id)").fetchone())
                   print('TABLES', sorted(t for t in tables if 'message' in t or 'thread' in t or 'inbox' in t))
+                  print('MSG_NOTIF_REPLIED_AFTER', db.execute("SELECT COUNT(*) FROM notification_inbox n JOIN messages m ON n.event_key='message:'||m.id WHERE n.read_at IS NULL AND n.kind='message' AND EXISTS(SELECT 1 FROM messages r WHERE r.sender=n.recipient_id AND r.recipient=m.sender AND r.id>m.id)").fetchone())
                   print('TOP_USER_KINDS', db.execute("SELECT kind,COUNT(*) FROM notification_inbox WHERE read_at IS NULL AND recipient_id=(SELECT recipient_id FROM notification_inbox WHERE read_at IS NULL GROUP BY recipient_id ORDER BY COUNT(*) DESC LIMIT 1) GROUP BY kind").fetchall())
                   print('MAX_UNREAD_ONE_USER', db.execute("SELECT COALESCE(MAX(n),0) FROM (SELECT COUNT(*) n FROM notification_inbox WHERE read_at IS NULL GROUP BY recipient_id)").fetchone())
                   if 'messages' in tables and 'mipo_thread_reads' in tables:
