@@ -1,0 +1,22 @@
+name: Mipo Badge Health Temp
+on: workflow_dispatch
+permissions:
+  contents: read
+jobs:
+  h:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: health
+        env:
+          SG_KEY: ${{ secrets.SG_VPS_SSH_KEY }}
+        run: |
+          set +x; umask 077; printf '%s' "$SG_KEY" > /tmp/k; chmod 600 /tmp/k
+          ssh -i /tmp/k -o StrictHostKeyChecking=accept-new root@13.140.70.150 'bash -s' <<'REMOTE'
+          set +x
+          systemctl is-active mipo-api; systemctl show mipo-api -p MainPID -p ActiveEnterTimestamp
+          ss -tlnp | grep -E '8789|node' | head
+          for u in http://127.0.0.1:8789/health http://127.0.0.1:8789/ready https://mipo-api.gotomyapp.com/health; do echo "$u $(curl -s -o /tmp/h -w '%{http_code}' $u) $(head -c 200 /tmp/h)"; done
+          journalctl -u mipo-api --no-pager -n 15 --since '-5 min' | tail -15
+          REMOTE
+          rm -f /tmp/k
