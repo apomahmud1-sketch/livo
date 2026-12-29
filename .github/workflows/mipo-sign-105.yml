@@ -1,0 +1,110 @@
+name: Mipo Sign Deploy 105
+on: workflow_dispatch
+permissions:
+  contents: read
+jobs:
+  sign:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Sign and deploy on SG via root SSH
+        env:
+          SG_KEY: ${{ secrets.SG_VPS_SSH_KEY }}
+        run: |
+          set +x
+          umask 077
+          printf '%s' "$SG_KEY" > /tmp/sg_key
+          chmod 600 /tmp/sg_key
+          ssh -i /tmp/sg_key -o StrictHostKeyChecking=accept-new root@13.140.70.150 'bash -s' <<'REMOTE'
+          set +x
+          set -e
+          umask 077
+          export BK_PLACEHOLDER=1
+
+          # --- Owner rates deploy (backup first) ---
+          APP=/opt/mipo/app
+          BK=/opt/mipo/backups/owner-rates-$(date +%Y%m%d%H%M%S)
+          mkdir -p "$BK/mother"; export BKDIR="$BK"
+          cp "$APP/coins.cjs" "$APP/creator-policy.cjs" "$BK/" 2>/dev/null || true
+          cp "$APP/mother/panel.js" "$APP/mother/index.html" "$BK/mother/" 2>/dev/null || true
+          python3 - <<'PYEOF'
+          import os,sqlite3,json,time,shutil
+          env={}
+          for line in open('/opt/mipo/app/.env'):
+              if '=' in line and not line.strip().startswith('#'):
+                  k,v=line.strip().split('=',1);env[k]=v.strip().strip('"').strip("'")
+          dbp=env['VERO_DB_PATH']
+          shutil.copy2(dbp,os.environ.get('BKDIR','/tmp')+'/db-backup.sqlite')
+          db=sqlite3.connect(dbp);db.execute('BEGIN IMMEDIATE')
+          rate={"id":"rate","currency":"USD","minor":1,"minorDenominator":2,"diamondsPerDollar":200,"coinsPerDollar":199,"withdrawMin":2000}
+          db.execute("INSERT OR REPLACE INTO coin_config VALUES('rate','rate',?)",(json.dumps(rate),))
+          pkgs=[("pack-1",199,100),("pack-5",995,500),("pack-10",1990,1000),("pack-20",3980,2000),("pack-50",9950,5000),("pack-100",19900,10000)]
+          for i,(pid,coins,minor) in enumerate(pkgs):
+              x={"id":pid,"enabled":True,"visible":True,"label":f"{coins} coins","coins":coins,"priceMinor":minor,"order":100+i}
+              db.execute("INSERT OR REPLACE INTO coin_config VALUES('package',?,?)",(pid,json.dumps(x)))
+          db.execute("INSERT OR IGNORE INTO coin_events VALUES('owner:owner-rates-20261229','owner','rate','Owner rates 199 coins=$1, 2000 diamonds=$10',?,'owner-rates-v1')",(int(time.time()*1000),))
+          try:
+              row=db.execute("SELECT revision,body FROM creator_policy ORDER BY revision DESC LIMIT 1").fetchone()
+              if row:
+                  rows=json.loads(row[1]);changed=False
+                  for r in rows:
+                      if r.get('group')=='Wage' and r.get('value')!=200:r['value']=200;changed=True
+                      if r.get('group')=='Minimum' and r.get('value')!=2000:r['value']=2000;changed=True
+                  if changed:db.execute("INSERT INTO creator_policy VALUES(?,?)",(row[0]+1,json.dumps(rows)))
+          except sqlite3.Error:pass
+          db.commit()
+          r=db.execute("SELECT data FROM coin_config WHERE kind='rate'").fetchone()[0]
+          n=db.execute("SELECT COUNT(*) FROM coin_config WHERE kind='package'").fetchone()[0]
+          print('RATE_SEEDED',r);print('PACKAGES',n)
+          db.close()
+          PYEOF
+          cp /home/vero-deploy/mipo105-server/coins.cjs /home/vero-deploy/mipo105-server/creator-policy.cjs "$APP/"
+          cp /home/vero-deploy/mipo105-server/mother/panel.js /home/vero-deploy/mipo105-server/mother/index.html "$APP/mother/"
+          chown -R mipo:mipo "$APP/coins.cjs" "$APP/creator-policy.cjs" "$APP/mother/panel.js" "$APP/mother/index.html" 2>/dev/null || true
+          systemctl restart mipo-api
+          sleep 3
+          curl -sf http://127.0.0.1:8789/health >/dev/null && echo HEALTH_OK
+          curl -sf https://mipo-api.gotomyapp.com/health >/dev/null && echo PUBLIC_HEALTH_OK
+          echo "BACKUP $BK"
+
+          UNSIGNED=/home/vero-deploy/mipo-unsigned-105.apk
+          test -f "$UNSIGNED"
+          BT=$(ls -d /home/vero-deploy/android-sdk/build-tools/*/ | sort -V | tail -1)
+          OUTDIR=/opt/mipo/signing/out
+          mkdir -p "$OUTDIR"
+          OUT="$OUTDIR/Mipo-Live-0.9.15-release.apk"
+          python3 - <<'PYEOF' > /tmp/mipo105-sign-env.sh
+          import re, shlex
+          vals={}
+          for line in open('/opt/mipo/signing/keystore-passwords.txt'):
+              m=re.match(r'\s*([A-Za-z_]+)\s*[:=]\s*(.+?)\s*$', line)
+              if m: vals[m.group(1)]=m.group(2)
+          for k in ('alias','keystore_password','key_password'):
+              assert vals.get(k), k
+          print('KS_ALIAS='+shlex.quote(vals['alias']))
+          print('KS_PASS='+shlex.quote(vals['keystore_password']))
+          print('KEY_PASS='+shlex.quote(vals['key_password']))
+          PYEOF
+          chmod 600 /tmp/mipo105-sign-env.sh
+          . /tmp/mipo105-sign-env.sh
+          "$BT/zipalign" -f -P 16 4 "$UNSIGNED" "$OUTDIR/mipo105-aligned.apk"
+          "$BT/apksigner" sign --ks /opt/mipo/signing/mipo-release.keystore --ks-key-alias "$KS_ALIAS" --ks-pass "pass:$KS_PASS" --key-pass "pass:$KEY_PASS" --out "$OUT" "$OUTDIR/mipo105-aligned.apk"
+          unset KS_PASS KEY_PASS
+          rm -f /tmp/mipo105-sign-env.sh "$OUTDIR/mipo105-aligned.apk"
+          "$BT/apksigner" verify --print-certs "$OUT" | grep -qi "SHA-1 digest: 62e87d8edb9cebf651583883df7658b17efc8722"
+          "$BT/aapt2" dump badging "$OUT" | grep -q "versionCode='39' versionName='0.9.15'"
+          "$BT/zipalign" -c -P 16 4 "$OUT" && echo ALIGN_OK
+          cp "$OUT" /home/vero-deploy/Mipo-Live-0.9.15-release.apk
+          chmod 644 /home/vero-deploy/Mipo-Live-0.9.15-release.apk
+          ls -la "$OUT"; md5sum "$OUT"
+          echo SIGN_DONE
+          APP=/opt/mipo/app
+          REMOTE
+          mkdir -p out
+          scp -i /tmp/sg_key -o StrictHostKeyChecking=accept-new root@13.140.70.150:/home/vero-deploy/Mipo-Live-0.9.15-release.apk out/
+          rm -f /tmp/sg_key
+          md5sum out/Mipo-Live-0.9.15-release.apk
+      - uses: actions/upload-artifact@v4
+        with:
+          name: mipo-signed-apk-105
+          path: out/Mipo-Live-0.9.15-release.apk
+          retention-days: 1
