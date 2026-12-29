@@ -21,7 +21,7 @@ jobs:
           ls /opt/mipo/app/*.cjs | head -40
           grep -l "unreadCount" /opt/mipo/app/*.cjs 2>/dev/null
           grep -n "unreadCount" /opt/mipo/app/notifications.cjs 2>/dev/null | head
-          grep -n "v1/conversations" /opt/mipo/app/server.cjs | head -3
+          sed -n '596,640p' /opt/mipo/app/server.cjs
           python3 - <<'PY'
           import sqlite3, glob, os
           cands=sorted(glob.glob('/var/lib/mipo/**/*',recursive=True)+glob.glob('/opt/mipo/**/*',recursive=True)+glob.glob('/home/**/*',recursive=True), key=lambda p:-os.path.getsize(p) if os.path.isfile(p) else 0)
