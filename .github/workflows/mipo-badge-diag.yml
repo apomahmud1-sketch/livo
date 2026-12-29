@@ -18,6 +18,10 @@ jobs:
           systemctl cat mipo-api | grep -E '^(WorkingDirectory|ExecStart|User)='
           ls /opt/mipo/app/staging-api/ 2>/dev/null | head -5; ls -d /opt/mipo/app/*/ 2>/dev/null | head
           find /opt/mipo /var/lib/mipo /home -maxdepth 4 \( -name '*.db' -o -name '*.sqlite' -o -name '*.sqlite3' \) -printf '%p %s\n' 2>/dev/null | head -20
+          ls /opt/mipo/app/*.cjs | head -40
+          grep -l "unreadCount" /opt/mipo/app/*.cjs 2>/dev/null
+          grep -n "unreadCount" /opt/mipo/app/notifications.cjs 2>/dev/null | head
+          grep -n "v1/conversations" /opt/mipo/app/server.cjs | head -3
           python3 - <<'PY'
           import sqlite3, glob, os
           cands=sorted(glob.glob('/var/lib/mipo/**/*',recursive=True)+glob.glob('/opt/mipo/**/*',recursive=True)+glob.glob('/home/**/*',recursive=True), key=lambda p:-os.path.getsize(p) if os.path.isfile(p) else 0)
