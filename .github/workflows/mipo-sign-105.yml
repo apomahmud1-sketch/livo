@@ -51,6 +51,9 @@ jobs:
                       if r.get('group')=='Minimum' and r.get('value')!=2000:r['value']=2000;changed=True
                   if changed:db.execute("INSERT INTO creator_policy VALUES(?,?)",(row[0]+1,json.dumps(rows)))
           except sqlite3.Error:pass
+          for (gid,gdata) in db.execute("SELECT id,data FROM coin_config WHERE kind='gift'").fetchall():
+              g=json.loads(gdata);g['credits']=g['coins']
+              db.execute("UPDATE coin_config SET data=? WHERE kind='gift' AND id=?",(json.dumps(g),gid))
           db.commit()
           r=db.execute("SELECT data FROM coin_config WHERE kind='rate'").fetchone()[0]
           n=db.execute("SELECT COUNT(*) FROM coin_config WHERE kind='package'").fetchone()[0]
